@@ -1,0 +1,97 @@
+import { useState } from 'react';
+import { Box, Button, Text, Badge } from '@chakra-ui/react';
+import type { SceneViewer } from '@rmf2-ui/data';
+
+interface ActionResult {
+  accepted: boolean;
+  errors: SceneViewer.InstantActionError[];
+}
+
+interface RobotPanelInstantActionsProps {
+  robotId: string;
+  factsheet: SceneViewer.RobotFactsheet;
+  robotClient: SceneViewer.IRobotClient;
+}
+
+export function RobotPanelInstantActions({
+  robotId,
+  factsheet,
+  robotClient,
+}: RobotPanelInstantActionsProps) {
+  const [results, setResults] = useState<
+    Record<string, ActionResult | undefined>
+  >({});
+  const [pending, setPending] = useState<Record<string, boolean>>({});
+
+  const instantActions = (factsheet.agvActions ?? []).filter((a) =>
+    a.actionScopes.includes('INSTANT'),
+  );
+
+  const handleAction = async (action: SceneViewer.RobotFactsheetAction) => {
+    setPending((prev) => ({ ...prev, [action.actionType]: true }));
+    try {
+      const result = await robotClient.sendCustomInstantAction(
+        robotId,
+        action.actionType,
+        'NONE',
+      );
+      setResults((prev) => ({
+        ...prev,
+        [action.actionType]: {
+          accepted: result.decision === 'ACCEPTED',
+          errors: result.errors,
+        },
+      }));
+    } finally {
+      setPending((prev) => ({ ...prev, [action.actionType]: false }));
+    }
+  };
+
+  if (instantActions.length === 0) return null;
+
+  return (
+    <Box mt={2}>
+      <Text
+        fontSize="2xs"
+        color="fg.subtle"
+        textTransform="uppercase"
+        letterSpacing="wide"
+        mb={1}
+      >
+        Instant Actions
+      </Text>
+      <Box display="flex" flexWrap="wrap" gap={1}>
+        {instantActions.map((action) => {
+          const result = results[action.actionType];
+          const isPending = pending[action.actionType] ?? false;
+          return (
+            <Box key={action.actionType}>
+              <Button
+                size="xs"
+                variant="outline"
+                loading={isPending}
+                onClick={() => handleAction(action)}
+              >
+                {action.actionDescription ?? action.actionType}
+              </Button>
+              {result && (
+                <Badge
+                  size="xs"
+                  ml={1}
+                  colorPalette={
+                    result.accepted && result.errors.length === 0
+                      ? 'green'
+                      : 'red'
+                  }
+                  variant="subtle"
+                >
+                  {result.accepted ? 'OK' : 'ERR'}
+                </Badge>
+              )}
+            </Box>
+          );
+        })}
+      </Box>
+    </Box>
+  );
+}
