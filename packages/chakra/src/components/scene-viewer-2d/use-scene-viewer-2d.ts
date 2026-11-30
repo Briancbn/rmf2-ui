@@ -6,10 +6,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { SceneViewer } from '@rmf2-ui/data';
+import { SiteMap, Scene, Robot, Plan } from '@rmf2-ui/data';
 
 export interface PlanData {
-  byRobot: Record<string, SceneViewer.PlanWaypoint[]>;
+  byRobot: Record<string, Plan.Waypoint[]>;
   maxSteps: number;
 }
 
@@ -26,10 +26,10 @@ export interface LoadMessage {
 }
 
 export interface UseSceneViewer2DProps {
-  mapClient?: SceneViewer.IMapClient;
-  sceneClient?: SceneViewer.ISceneClient;
-  robotClient?: SceneViewer.IRobotClient;
-  planClient?: SceneViewer.IPlanClient;
+  mapClient?: SiteMap.IClient;
+  sceneClient?: Scene.IClient;
+  robotClient?: Robot.IClient;
+  planClient?: Plan.IClient;
 }
 
 interface ZoomState {
@@ -37,14 +37,13 @@ interface ZoomState {
   listeners: Set<(zoom: number) => void>;
 }
 
-const DEFAULT_MAP_CLIENT: SceneViewer.IMapClient =
-  new SceneViewer.FallbackMapClient({ delay: 2000 });
-const DEFAULT_SCENE_CLIENT: SceneViewer.ISceneClient =
-  SceneViewer.FallbackSceneClient.fromColor('#f3f4f6');
-const DEFAULT_ROBOT_CLIENT: SceneViewer.IRobotClient =
-  new SceneViewer.FallbackRobotClient();
-const DEFAULT_PLAN_CLIENT: SceneViewer.IPlanClient =
-  new SceneViewer.FallbackPlanClient();
+const DEFAULT_MAP_CLIENT: SiteMap.IClient = new SiteMap.FallbackClient({
+  delay: 2000,
+});
+const DEFAULT_SCENE_CLIENT: Scene.IClient =
+  Scene.FallbackClient.fromColor('#f3f4f6');
+const DEFAULT_ROBOT_CLIENT: Robot.IClient = new Robot.FallbackClient();
+const DEFAULT_PLAN_CLIENT: Plan.IClient = new Plan.FallbackClient();
 
 export function useSceneViewer2D(props: UseSceneViewer2DProps = {}) {
   const mapClient = props.mapClient ?? DEFAULT_MAP_CLIENT;
@@ -67,7 +66,7 @@ export function useSceneViewer2D(props: UseSceneViewer2DProps = {}) {
     };
   }, []);
 
-  const [robots, setRobots] = useState<SceneViewer.RobotState[]>([]);
+  const [robots, setRobots] = useState<Robot.State[]>([]);
   useEffect(() => robotClient.subscribeRobotStates(setRobots), [robotClient]);
   const [selectedRobotId, setSelectedRobotId] = useState<string | null>(null);
 

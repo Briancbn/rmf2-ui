@@ -1,16 +1,16 @@
 import { useEffect } from 'react';
 import { Box, Text } from '@chakra-ui/react';
-import type { SceneViewer } from '@rmf2-ui/data';
+import type { Robot } from '@rmf2-ui/data';
 import { RobotPanelInfo } from './robot-panel-info';
 import { RobotPanelInstantActions } from './robot-panel-instant-actions';
 
 interface RobotPanelCardProps {
-  robot: SceneViewer.RobotState;
+  robot: Robot.State;
   robotIndex: number;
-  robotClient: SceneViewer.IRobotClient;
+  robotClient: Robot.IClient;
   isExpanded: boolean;
   isSelected: boolean;
-  factsheet: SceneViewer.RobotFactsheet | null | undefined;
+  factsheet: Robot.Factsheet | null | undefined;
   onSelect: (robotId: string) => void;
   onLoadFactsheet: (robotId: string) => void;
 }

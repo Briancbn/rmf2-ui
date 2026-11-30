@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Box, Button, Text, Badge } from '@chakra-ui/react';
-import type { SceneViewer } from '@rmf2-ui/data';
+import type { Robot } from '@rmf2-ui/data';
 
 interface ActionResult {
   accepted: boolean;
-  errors: SceneViewer.InstantActionError[];
+  errors: Robot.InstantActionError[];
 }
 
 interface RobotPanelInstantActionsProps {
   robotId: string;
-  factsheet: SceneViewer.RobotFactsheet;
-  robotClient: SceneViewer.IRobotClient;
+  factsheet: Robot.Factsheet;
+  robotClient: Robot.IClient;
 }
 
 export function RobotPanelInstantActions({
@@ -27,7 +27,7 @@ export function RobotPanelInstantActions({
     a.actionScopes.includes('INSTANT'),
   );
 
-  const handleAction = async (action: SceneViewer.RobotFactsheetAction) => {
+  const handleAction = async (action: Robot.FactsheetAction) => {
     setPending((prev) => ({ ...prev, [action.actionType]: true }));
     try {
       const result = await robotClient.sendCustomInstantAction(

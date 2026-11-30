@@ -1,10 +1,10 @@
 import { Box, Text, Badge } from '@chakra-ui/react';
-import type { SceneViewer } from '@rmf2-ui/data';
+import type { Plan } from '@rmf2-ui/data';
 
 interface PlanPanelPlanCardProps {
   robotId: string;
   robotColor: string;
-  waypoints: SceneViewer.PlanWaypoint[];
+  waypoints: Plan.Waypoint[];
   currentStep: number;
 }
 

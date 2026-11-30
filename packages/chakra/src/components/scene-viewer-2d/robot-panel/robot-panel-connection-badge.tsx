@@ -1,7 +1,7 @@
 import { Badge } from '@chakra-ui/react';
-import type { SceneViewer } from '@rmf2-ui/data';
+import type { Robot } from '@rmf2-ui/data';
 
-type ConnectionValue = SceneViewer.RobotConnection | null;
+type ConnectionValue = Robot.Connection | null;
 
 const CONNECTION_COLOR: Record<string, string> = {
   ONLINE: 'green',

@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { SceneViewer } from '@rmf2-ui/data';
+import type { Robot } from '@rmf2-ui/data';
 import { useSceneViewer2DRobots } from '../use-scene-viewer-2d';
 
 export function useRobotPanel() {
@@ -7,7 +7,7 @@ export function useRobotPanel() {
     useSceneViewer2DRobots();
   const [expandedRobotId, setExpandedRobotId] = useState<string | null>(null);
   const [factsheets, setFactsheets] = useState<
-    Record<string, SceneViewer.RobotFactsheet | null | undefined>
+    Record<string, Robot.Factsheet | null | undefined>
   >({});
 
   const handleSelectRobot = useCallback(

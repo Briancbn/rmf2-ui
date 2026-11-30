@@ -1,11 +1,29 @@
 import { useCallback } from 'react';
-import { SceneViewer } from '@rmf2-ui/data';
+import type { MutableRefObject } from 'react';
+import { Plan } from '@rmf2-ui/data';
+import type { Robot } from '@rmf2-ui/data';
 import { useSceneViewer2DPlanScrubber } from '../use-scene-viewer-2d';
 import type { GoalInfo, PlanData } from '../use-scene-viewer-2d';
 
 export type { GoalInfo, PlanData };
 
-export function usePlanPanel() {
+export interface UsePlanPanelReturn {
+  plansByRobotRef: MutableRefObject<PlanData>;
+  planStep: number;
+  setPlanStep: (step: number) => void;
+  planClient: Plan.IClient;
+  robotClient: Robot.IClient;
+  robots: Robot.State[];
+  planModeActive: boolean;
+  goalInfo: GoalInfo;
+  loadPlan: () => Promise<void>;
+  submitPlan: () => Promise<void>;
+  armRobot: (robotId: string) => void;
+  enterPlanMode: () => void;
+  clearPlanMode: () => void;
+}
+
+export function usePlanPanel(): UsePlanPanelReturn {
   const {
     plansByRobotRef,
     planStep,
@@ -36,9 +54,9 @@ export function usePlanPanel() {
   }, [planClient, plansByRobotRef, bumpPlanRevision]);
 
   const submitPlan = useCallback(async () => {
-    const requests: SceneViewer.PlanTaskRequest[] = Object.entries(
-      goalInfo.goals,
-    ).map(([robotId, goalNodeId]) => ({ robotId, goal: goalNodeId }));
+    const requests: Plan.TaskRequest[] = Object.entries(goalInfo.goals).map(
+      ([robotId, goalNodeId]) => ({ robotId, goal: goalNodeId }),
+    );
     if (requests.length === 0) return;
     await planClient.submitTasks(requests, { mode: 'submit' });
     clearPlanMode();

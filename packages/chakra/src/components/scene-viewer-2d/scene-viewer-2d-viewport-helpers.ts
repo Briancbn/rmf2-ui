@@ -1,4 +1,4 @@
-import type { SceneViewer } from '@rmf2-ui/data';
+import type { SiteMap } from '@rmf2-ui/data';
 
 export interface View {
   x: number;
@@ -21,7 +21,7 @@ export function calcViewBox(
   return { x: cx - fx * nw, y: cy - fy * nh, w: nw, h: nh };
 }
 
-function medianEdgeLength(layout: SceneViewer.LifLayout): number {
+function medianEdgeLength(layout: SiteMap.LifLayout): number {
   const nodeById = new Map(layout.nodes.map((n) => [n.nodeId, n]));
   const lengths: number[] = [];
   for (const edge of layout.edges) {
@@ -42,13 +42,13 @@ function medianEdgeLength(layout: SceneViewer.LifLayout): number {
 }
 
 export function calcNodeRadiusMax(
-  layout: SceneViewer.LifLayout,
+  layout: SiteMap.LifLayout,
   maxRatio: number,
 ): number {
   return medianEdgeLength(layout) * maxRatio;
 }
 
-export function fitView(layout: SceneViewer.LifLayout, padding: number): View {
+export function fitView(layout: SiteMap.LifLayout, padding: number): View {
   const nodes = layout.nodes;
   if (nodes.length === 0) return { x: -5, y: -5, w: 10, h: 10 };
 
