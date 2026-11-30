@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, chakra } from '@chakra-ui/react';
 import { useColorModeValue } from '@/components/ui/color-mode';
-import type { SceneViewer } from '@rmf2-ui/data';
+import type { SiteMap, Scene } from '@rmf2-ui/data';
 import { useSceneViewer2DViewport } from './use-scene-viewer-2d';
 import {
   calcViewBox,
@@ -77,12 +77,11 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
   } = useSceneViewer2DViewport();
   const imageFilter = useColorModeValue('none', 'invert(1)');
 
-  const lifDataRef = useRef<SceneViewer.LifData | null>(null);
+  const lifDataRef = useRef<SiteMap.LifData | null>(null);
   const [layoutIds, setLayoutIds] = useState<string[]>([]);
   const [currentLayoutId, setCurrentLayoutId] = useState<string | null>(null);
 
-  const [background, setBackground] =
-    useState<SceneViewer.SceneBackground | null>(null);
+  const [background, setBackground] = useState<Scene.Background | null>(null);
 
   const viewRef = useRef<View>({ x: -5, y: -5, w: 10, h: 10 });
   const fitViewRef = useRef<View | null>(null);

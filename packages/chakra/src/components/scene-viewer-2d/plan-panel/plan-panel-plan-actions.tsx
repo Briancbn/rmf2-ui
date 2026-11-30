@@ -1,10 +1,10 @@
 import { Box, Button, Text } from '@chakra-ui/react';
-import type { SceneViewer } from '@rmf2-ui/data';
+import type { Robot } from '@rmf2-ui/data';
 import type { GoalInfo } from './use-plan-panel';
 
 interface PlanPanelPlanActionsProps {
-  robots: SceneViewer.RobotState[];
-  robotClient: SceneViewer.IRobotClient;
+  robots: Robot.State[];
+  robotClient: Robot.IClient;
   goalInfo: GoalInfo;
   planModeActive: boolean;
   onEnterPlanMode: () => void;

@@ -1,5 +1,5 @@
 import { Box, Text, SimpleGrid } from '@chakra-ui/react';
-import type { SceneViewer } from '@rmf2-ui/data';
+import type { Robot } from '@rmf2-ui/data';
 import { RobotPanelConnectionBadge } from './robot-panel-connection-badge';
 
 interface LabeledValueProps {
@@ -26,7 +26,7 @@ function LabeledValue({ label, value }: LabeledValueProps) {
 }
 
 interface RobotPanelInfoProps {
-  robot: SceneViewer.RobotState;
+  robot: Robot.State;
 }
 
 export function RobotPanelInfo({ robot }: RobotPanelInfoProps) {
