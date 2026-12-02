@@ -118,7 +118,7 @@ function sampleFallbackPath(
   };
 }
 
-export class FallbackMapClient implements IMapClient {
+export class MockMapClient implements IMapClient {
   async getRobotList(): Promise<RobotDefinition[]> {
     return FALLBACK_ROBOT_LIST;
   }

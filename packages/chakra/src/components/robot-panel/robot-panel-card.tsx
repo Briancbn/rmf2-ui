@@ -4,7 +4,7 @@ import type { Robot } from '@rmf2-ui/data';
 import { RobotPanelInfo } from './robot-panel-info';
 import { RobotPanelInstantActions } from './robot-panel-instant-actions';
 
-interface RobotPanelCardProps {
+export interface RobotPanelCardProps {
   robot: Robot.State;
   robotIndex: number;
   robotClient: Robot.IClient;

@@ -25,7 +25,7 @@ function LabeledValue({ label, value }: LabeledValueProps) {
   );
 }
 
-interface RobotPanelInfoProps {
+export interface RobotPanelInfoProps {
   robot: Robot.State;
 }
 

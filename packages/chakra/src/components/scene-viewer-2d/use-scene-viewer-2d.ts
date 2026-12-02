@@ -7,16 +7,9 @@ import {
   useState,
 } from 'react';
 import { SiteMap, Scene, Robot, Plan } from '@rmf2-ui/data';
+import type { GoalInfo, PlanData } from '../plan-panel';
 
-export interface PlanData {
-  byRobot: Record<string, Plan.Waypoint[]>;
-  maxSteps: number;
-}
-
-export interface GoalInfo {
-  armedRobotId: string | null;
-  goals: Record<string, string>; // robotId → goalNodeId
-}
+export type { GoalInfo, PlanData };
 
 export type LoadStatus = 'loading' | 'success' | 'error';
 
@@ -37,13 +30,13 @@ interface ZoomState {
   listeners: Set<(zoom: number) => void>;
 }
 
-const DEFAULT_MAP_CLIENT: SiteMap.IClient = new SiteMap.FallbackClient({
+const DEFAULT_MAP_CLIENT: SiteMap.IClient = new SiteMap.MockClient({
   delay: 2000,
 });
 const DEFAULT_SCENE_CLIENT: Scene.IClient =
-  Scene.FallbackClient.fromColor('#f3f4f6');
-const DEFAULT_ROBOT_CLIENT: Robot.IClient = new Robot.FallbackClient();
-const DEFAULT_PLAN_CLIENT: Plan.IClient = new Plan.FallbackClient();
+  Scene.MockClient.fromColor('#f3f4f6');
+const DEFAULT_ROBOT_CLIENT: Robot.IClient = new Robot.MockClient();
+const DEFAULT_PLAN_CLIENT: Plan.IClient = new Plan.MockClient();
 
 export function useSceneViewer2D(props: UseSceneViewer2DProps = {}) {
   const mapClient = props.mapClient ?? DEFAULT_MAP_CLIENT;

@@ -29,14 +29,10 @@ export type { SceneViewer2DPlanPanelProps } from './scene-viewer-2d-plan-panel';
 export type {
   UseSceneViewer2DProps,
   UseSceneViewer2DReturn,
-  PlanData,
-  GoalInfo,
   LoadStatus,
   LoadMessage,
 } from './use-scene-viewer-2d';
 
-export { RobotPanel } from './robot-panel';
-export { PlanPanel } from './plan-panel';
 export { SceneInfo } from './scene-info';
 export type { SceneInfoProps } from './scene-info';
 

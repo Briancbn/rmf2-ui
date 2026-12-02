@@ -7,7 +7,7 @@ interface ActionResult {
   errors: Robot.InstantActionError[];
 }
 
-interface RobotPanelInstantActionsProps {
+export interface RobotPanelInstantActionsProps {
   robotId: string;
   factsheet: Robot.Factsheet;
   robotClient: Robot.IClient;

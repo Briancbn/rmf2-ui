@@ -1,11 +1,15 @@
 import { Box, Text } from '@chakra-ui/react';
 import type { BoxProps } from '@chakra-ui/react';
-import { RobotPanel } from './robot-panel';
+import { RobotPanelRoot } from '../robot-panel';
+import { useSceneViewer2DRobots } from './use-scene-viewer-2d';
 
 export interface SceneViewer2DRobotPanelProps extends BoxProps {}
 
 export function SceneViewer2DRobotPanel(props: SceneViewer2DRobotPanelProps) {
   const { children: _children, ...rest } = props;
+  const { robots, robotClient, selectedRobotId, setSelectedRobotId } =
+    useSceneViewer2DRobots();
+
   return (
     <Box
       display="flex"
@@ -19,7 +23,12 @@ export function SceneViewer2DRobotPanel(props: SceneViewer2DRobotPanelProps) {
       <Text fontWeight="semibold" fontSize="sm">
         Robots
       </Text>
-      <RobotPanel />
+      <RobotPanelRoot
+        robots={robots}
+        robotClient={robotClient}
+        selectedRobotId={selectedRobotId}
+        onSelectRobot={setSelectedRobotId}
+      />
     </Box>
   );
 }

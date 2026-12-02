@@ -8,7 +8,7 @@ import type {
   RobotWaypoint,
 } from '@/pages/dashboard/system/map/components/robot-types';
 import type { RobotConfig } from '@/pages/dashboard/system/map/components/robot-types';
-import { FallbackMapClient } from './fallback-map';
+import { MockMapClient } from './mock-map';
 
 const MAP_BASE_URL: string = import.meta.env.VITE_MAP_BASE ?? '';
 
@@ -45,7 +45,7 @@ export interface IMapClient {
   getRobotPosition(robotId: number): Promise<RobotPositionResponse | null>;
 }
 
-const fallbackMapClient: IMapClient = new FallbackMapClient();
+const fallbackMapClient: IMapClient = new MockMapClient();
 
 // ── LiveMapClient ──────────────────────────────────────────────────────────
 

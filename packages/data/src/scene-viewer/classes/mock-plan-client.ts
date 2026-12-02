@@ -72,7 +72,7 @@ const DEMO_WAYPOINTS: Record<string, PlanWaypoint[]> = {
   ],
 };
 
-export class FallbackPlanClient implements IPlanClient {
+export class MockPlanClient implements IPlanClient {
   private _planCache: Record<string, PlanWaypoint[]> = {};
 
   async getPlanCache(): Promise<Record<string, PlanWaypoint[]>> {

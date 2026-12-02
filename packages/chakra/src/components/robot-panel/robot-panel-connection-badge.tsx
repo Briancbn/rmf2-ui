@@ -8,7 +8,7 @@ const CONNECTION_COLOR: Record<string, string> = {
   OFFLINE: 'gray',
 };
 
-interface RobotPanelConnectionBadgeProps {
+export interface RobotPanelConnectionBadgeProps {
   connection: ConnectionValue;
 }
 
