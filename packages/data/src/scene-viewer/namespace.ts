@@ -48,15 +48,15 @@ export type {
   IPlanClient,
 } from './classes/plan-client-base';
 
-export { FallbackMapClient } from './classes/fallback-map-client';
+export { MockMapClient } from './classes/mock-map-client';
 export type {
-  FallbackMapClientOptions,
+  MockMapClientOptions,
   GridLayout,
   GridObstacle,
-} from './classes/fallback-map-client';
+} from './classes/mock-map-client';
 
-export { FallbackSceneClient } from './classes/fallback-scene-client';
-export type { FallbackSceneClientOptions } from './classes/fallback-scene-client';
+export { MockSceneClient } from './classes/mock-scene-client';
+export type { MockSceneClientOptions } from './classes/mock-scene-client';
 
-export { FallbackRobotClient } from './classes/fallback-robot-client';
-export { FallbackPlanClient } from './classes/fallback-plan-client';
+export { MockRobotClient } from './classes/mock-robot-client';
+export { MockPlanClient } from './classes/mock-plan-client';

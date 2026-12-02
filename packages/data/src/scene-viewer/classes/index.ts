@@ -1,10 +1,10 @@
 export type { IMapClient } from './map-client-base';
-export { FallbackMapClient } from './fallback-map-client';
+export { MockMapClient } from './mock-map-client';
 export type {
-  FallbackMapClientOptions,
+  MockMapClientOptions,
   GridLayout,
   GridObstacle,
-} from './fallback-map-client';
+} from './mock-map-client';
 
 export type {
   ISceneClient,
@@ -12,8 +12,8 @@ export type {
   SceneBackgroundImage,
   SceneBackgroundColor,
 } from './scene-client-base';
-export { FallbackSceneClient } from './fallback-scene-client';
-export type { FallbackSceneClientOptions } from './fallback-scene-client';
+export { MockSceneClient } from './mock-scene-client';
+export type { MockSceneClientOptions } from './mock-scene-client';
 
 export type {
   IRobotClient,
@@ -32,7 +32,7 @@ export type {
   InstantActionItem,
   InstantActionResult,
 } from './robot-client-base';
-export { FallbackRobotClient } from './fallback-robot-client';
+export { MockRobotClient } from './mock-robot-client';
 
 export type {
   IPlanClient,
@@ -42,4 +42,4 @@ export type {
   PlanStatus,
   PlanTaskRequest,
 } from './plan-client-base';
-export { FallbackPlanClient } from './fallback-plan-client';
+export { MockPlanClient } from './mock-plan-client';

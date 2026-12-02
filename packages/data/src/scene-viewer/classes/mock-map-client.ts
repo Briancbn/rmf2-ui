@@ -27,7 +27,7 @@ export interface GridLayout {
   obstacles?: GridObstacle[];
 }
 
-export interface FallbackMapClientOptions {
+export interface MockMapClientOptions {
   gridLayouts?: GridLayout[];
   metaInformation?: Partial<LifMetaInformation>;
   /** Artificial delay before getMapData resolves, in milliseconds. Default: 0 */
@@ -35,22 +35,22 @@ export interface FallbackMapClientOptions {
 }
 
 const DEFAULT_GRID_LAYOUTS: GridLayout[] = [
-  { layoutId: 'fallback', layoutName: 'Fallback Grid' },
+  { layoutId: 'mock', layoutName: 'Mock Grid' },
 ];
 
-export class FallbackMapClient implements IMapClient {
+export class MockMapClient implements IMapClient {
   private readonly _lifData: LifData;
   private readonly _delay: number;
 
   /** Create from a pre-built LIF JSON object (e.g. imported from a .json file). */
   static fromJson(
     lifData: LifData,
-    options: Pick<FallbackMapClientOptions, 'delay'> = {},
-  ): FallbackMapClient {
-    return new FallbackMapClient({ delay: options.delay }, lifData);
+    options: Pick<MockMapClientOptions, 'delay'> = {},
+  ): MockMapClient {
+    return new MockMapClient({ delay: options.delay }, lifData);
   }
 
-  constructor(options: FallbackMapClientOptions = {}, lifData?: LifData) {
+  constructor(options: MockMapClientOptions = {}, lifData?: LifData) {
     this._delay = options.delay ?? 0;
 
     if (lifData) {
@@ -64,8 +64,8 @@ export class FallbackMapClient implements IMapClient {
         : DEFAULT_GRID_LAYOUTS;
 
     const metaInformation: LifMetaInformation = {
-      projectIdentification: 'fallback-grid',
-      creator: 'FallbackMapClient',
+      projectIdentification: 'mock-grid',
+      creator: 'MockMapClient',
       lifVersion: FALLBACK_LIF_VERSION,
       ...options.metaInformation,
     };

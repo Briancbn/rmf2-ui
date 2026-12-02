@@ -1,11 +1,14 @@
 import { Box, Text } from '@chakra-ui/react';
 import type { BoxProps } from '@chakra-ui/react';
-import { PlanPanel } from './plan-panel';
+import { PlanPanelRoot } from '../plan-panel';
+import { useSceneViewer2DPlanScrubber } from './use-scene-viewer-2d';
 
 export interface SceneViewer2DPlanPanelProps extends BoxProps {}
 
 export function SceneViewer2DPlanPanel(props: SceneViewer2DPlanPanelProps) {
   const { children: _children, ...rest } = props;
+  const scrubber = useSceneViewer2DPlanScrubber();
+
   return (
     <Box
       display="flex"
@@ -19,7 +22,7 @@ export function SceneViewer2DPlanPanel(props: SceneViewer2DPlanPanelProps) {
       <Text fontWeight="semibold" fontSize="sm">
         Plan
       </Text>
-      <PlanPanel />
+      <PlanPanelRoot {...scrubber} />
     </Box>
   );
 }

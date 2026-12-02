@@ -29,8 +29,6 @@ export type { SceneViewer2DPlanPanelProps as PlanPanelProps } from './scene-view
 export type {
   UseSceneViewer2DProps,
   UseSceneViewer2DReturn,
-  PlanData,
-  GoalInfo,
   LoadStatus,
   LoadMessage,
 } from './use-scene-viewer-2d';

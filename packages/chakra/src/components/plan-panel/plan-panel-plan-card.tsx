@@ -1,7 +1,7 @@
 import { Box, Text, Badge } from '@chakra-ui/react';
 import type { Plan } from '@rmf2-ui/data';
 
-interface PlanPanelPlanCardProps {
+export interface PlanPanelPlanCardProps {
   robotId: string;
   robotColor: string;
   waypoints: Plan.Waypoint[];

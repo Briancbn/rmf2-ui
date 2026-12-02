@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SiteMap, Plan } from '@rmf2-ui/data';
+import { SiteMap, Plan, Robot } from '@rmf2-ui/data';
 import { SceneViewer2D } from '../src/components/scene-viewer-2d';
+import { RobotPanel } from '../src/components/robot-panel';
+import { PlanPanel } from '../src/components/plan-panel';
 
 const meta = {
   title: 'RMF2-UI/SceneViewer2D',
@@ -40,7 +42,7 @@ export const WithRobotPanel: Story = {
 
 export const WithPlanPanel: Story = {
   render: () => (
-    <SceneViewer2D.Root planClient={new Plan.FallbackClient()}>
+    <SceneViewer2D.Root planClient={new Plan.MockClient()}>
       <SceneViewer2D.ViewportPositioner>
         <SceneViewer2D.LoadingOverlay />
         <SceneViewer2D.Viewport />
@@ -53,7 +55,7 @@ export const WithPlanPanel: Story = {
 
 export const FullLayout: Story = {
   render: () => (
-    <SceneViewer2D.Root planClient={new Plan.FallbackClient()}>
+    <SceneViewer2D.Root planClient={new Plan.MockClient()}>
       <SceneViewer2D.ViewportPositioner>
         <SceneViewer2D.LoadingOverlay />
         <SceneViewer2D.Viewport />
@@ -68,7 +70,7 @@ export const FullLayout: Story = {
 export const LoadingState: Story = {
   render: () => (
     <SceneViewer2D.Root
-      mapClient={new SiteMap.FallbackClient({ delay: 9_999_999 })}
+      mapClient={new SiteMap.MockClient({ delay: 9_999_999 })}
     >
       <SceneViewer2D.ViewportPositioner>
         <SceneViewer2D.LoadingOverlay />
@@ -82,7 +84,7 @@ export const CustomGrid: Story = {
   render: () => (
     <SceneViewer2D.Root
       mapClient={
-        new SiteMap.FallbackClient({
+        new SiteMap.MockClient({
           gridLayouts: [
             {
               layoutId: 'warehouse',
@@ -109,4 +111,49 @@ export const CustomGrid: Story = {
       <SceneViewer2D.RobotPanel />
     </SceneViewer2D.Root>
   ),
+};
+
+// Standalone RobotPanel without SceneViewer2D context
+function StandaloneRobotPanelDemo() {
+  const mockRobots: Robot.State[] = [
+    {
+      robotId: 'AMR-001',
+      connection: 'ONLINE',
+      batteryPercent: 87,
+      x: 1.23,
+      y: 4.56,
+      theta: 0.5,
+      lastNodeId: 'node-12',
+      operatingMode: 'AUTOMATIC',
+    },
+  ];
+  return (
+    <div style={{ width: 320, padding: 16 }}>
+      <RobotPanel.Root
+        robots={mockRobots}
+        robotClient={new Robot.MockClient()}
+      />
+    </div>
+  );
+}
+
+export const StandaloneRobotPanel: Story = {
+  render: () => <StandaloneRobotPanelDemo />,
+};
+
+// Standalone PlanPanel without SceneViewer2D context
+function StandalonePlanPanelDemo() {
+  const state = PlanPanel.usePlanPanel({
+    planClient: new Plan.MockClient(),
+    robotClient: new Robot.MockClient(),
+  });
+  return (
+    <div style={{ width: 320, padding: 16 }}>
+      <PlanPanel.Root {...state} robots={[]} />
+    </div>
+  );
+}
+
+export const StandalonePlanPanel: Story = {
+  render: () => <StandalonePlanPanelDemo />,
 };

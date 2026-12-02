@@ -4,37 +4,34 @@ import type {
   SceneBackgroundImage,
 } from './scene-client-base';
 
-export interface FallbackSceneClientOptions {
+export interface MockSceneClientOptions {
   /** Artificial delay before getBackground resolves, in milliseconds. Default: 0 */
   delay?: number;
 }
 
 /** Returns a fixed background (or null) — useful for development and testing. */
-export class FallbackSceneClient implements ISceneClient {
+export class MockSceneClient implements ISceneClient {
   private readonly _background: SceneBackground | null;
   private readonly _delay: number;
 
   static fromColor(
     color: string,
-    options: FallbackSceneClientOptions = {},
-  ): FallbackSceneClient {
-    return new FallbackSceneClient({ type: 'color', color }, options);
+    options: MockSceneClientOptions = {},
+  ): MockSceneClient {
+    return new MockSceneClient({ type: 'color', color }, options);
   }
 
   static fromImage(
     imageUrl: string,
     meta: Omit<SceneBackgroundImage, 'type' | 'imageUrl'>,
-    options: FallbackSceneClientOptions = {},
-  ): FallbackSceneClient {
-    return new FallbackSceneClient(
-      { type: 'image', imageUrl, ...meta },
-      options,
-    );
+    options: MockSceneClientOptions = {},
+  ): MockSceneClient {
+    return new MockSceneClient({ type: 'image', imageUrl, ...meta }, options);
   }
 
   private constructor(
     background: SceneBackground | null,
-    options: FallbackSceneClientOptions = {},
+    options: MockSceneClientOptions = {},
   ) {
     this._background = background;
     this._delay = options.delay ?? 0;

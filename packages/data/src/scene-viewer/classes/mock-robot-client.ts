@@ -61,9 +61,9 @@ const DEFAULT_ROBOTS: RobotState[] = [
   },
 ];
 
-const FALLBACK_COLORS = ['#3182ce', '#dd6b20', '#38a169', '#d53f8c', '#805ad5'];
+const MOCK_COLORS = ['#3182ce', '#dd6b20', '#38a169', '#d53f8c', '#805ad5'];
 
-export class FallbackRobotClient implements IRobotClient {
+export class MockRobotClient implements IRobotClient {
   private _robots: RobotState[];
   private readonly _listeners = new Set<(robots: RobotState[]) => void>();
 
@@ -131,10 +131,10 @@ export class FallbackRobotClient implements IRobotClient {
     if (!robot) return null;
     return {
       robotId: robot.robotId,
-      manufacturer: 'Fallback Inc.',
+      manufacturer: 'Mock Inc.',
       serialNumber: robot.robotId.toUpperCase(),
       typeSpecification: {
-        seriesName: 'Fallback Series',
+        seriesName: 'Mock Series',
         agvKinematic: 'DIFF',
         agvClass: 'CARRIER',
       },
@@ -247,7 +247,7 @@ export class FallbackRobotClient implements IRobotClient {
   }
 
   getRobotColor(_robotId: string, index: number): string {
-    return FALLBACK_COLORS[index % FALLBACK_COLORS.length];
+    return MOCK_COLORS[index % MOCK_COLORS.length];
   }
 
   getRobotImage(_robotId: string): string | null {

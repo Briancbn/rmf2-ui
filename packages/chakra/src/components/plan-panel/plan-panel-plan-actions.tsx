@@ -1,8 +1,8 @@
 import { Box, Button, Text } from '@chakra-ui/react';
 import type { Robot } from '@rmf2-ui/data';
-import type { GoalInfo } from './use-plan-panel';
+import type { GoalInfo } from './plan-panel-root';
 
-interface PlanPanelPlanActionsProps {
+export interface PlanPanelPlanActionsProps {
   robots: Robot.State[];
   robotClient: Robot.IClient;
   goalInfo: GoalInfo;
