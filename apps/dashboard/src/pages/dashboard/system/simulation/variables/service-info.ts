@@ -6,7 +6,7 @@ type RowObj = {
 
 export const serviceInfo: RowObj[] = [
   {
-    name: 'RMF2.0 Task Orchestrator',
+    name: 'RMF-I Task Orchestrator',
     status: 'Online',
     type: 'General Task Execution Service',
   },
@@ -16,12 +16,12 @@ export const serviceInfo: RowObj[] = [
     type: 'General Scheduling Service',
   },
   {
-    name: 'RMF2.0 Multi Agent Path Finder',
+    name: 'RMF-I Multi Agent Path Finder',
     status: 'Online',
     type: 'Mobile Robot Planning Service',
   },
   {
-    name: 'RMF2.0 VDA5050 Executor',
+    name: 'RMF-I VDA5050 Executor',
     status: 'Online',
     type: 'Mobile Robot Execution Service',
   },

@@ -33,7 +33,7 @@ export function Home() {
     <Stack gap={{ base: 8, md: 10 }} align="center" py={{ base: 4, md: 8 }}>
       <Stack gap={2} textAlign="center" maxW="lg" px={2}>
         <Text fontSize="2xl" fontWeight="bold" color={titleColor}>
-          RMF2
+          RMF-Industrial
         </Text>
         <Text color={descColor} fontSize="md">
           Choose an area to open tools that match the sidebar.

@@ -113,7 +113,7 @@ export function NavbarBreadcrumb(props: NavbarBreadcrumbProps) {
   const { routeComponents } = useNavbarBreadcrumb();
 
   const baseRouteComponent: RouteComponent = {
-    name: 'RMF2 Dashboard',
+    name: 'RMF-I Dashboard',
     path: '/',
   };
 

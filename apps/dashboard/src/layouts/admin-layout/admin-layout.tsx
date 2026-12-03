@@ -1,14 +1,15 @@
 import { Outlet, useNavigation } from 'react-router';
 import { Box } from '@chakra-ui/react';
 import { Navbar, Pending, Searchbar, Sidebar } from '@rmf2-ui/chakra';
-import { RMF2FreeLogo } from '@/components/icons';
+import { RMFIFreeLogo } from '@/components/icons';
 import { ThemeControlFooter } from '@/components/theme-control-footer';
 import { routes } from './admin-routes';
 import { AdminAvatarMenu } from './admin-avatar-menu';
 
 // Custom Chakra theme
 export function AdminLayout() {
-  const logoColor = { base: 'navy.700', _dark: 'white' };
+  const logoColor = 'navbar.title';
+  const logoBadgeColor = 'brand.700';
 
   const navigation = useNavigation();
   const isNavigating = Boolean(navigation.location);
@@ -18,7 +19,13 @@ export function AdminLayout() {
       <Sidebar.Root routes={routes}>
         <Sidebar.Positioner>
           <Sidebar.Header>
-            <RMF2FreeLogo h="70px" w="180px" my="10px" color={logoColor} />
+            <RMFIFreeLogo
+              h="70px"
+              w="220px"
+              my="10px"
+              color={logoColor}
+              badgeColor={logoBadgeColor}
+            />
           </Sidebar.Header>
           <Sidebar.Content>
             <Sidebar.Items />
@@ -55,11 +62,12 @@ export function AdminLayout() {
               {/* Floating Sidebar */}
               <Sidebar.Responsive>
                 <Sidebar.Header>
-                  <RMF2FreeLogo
+                  <RMFIFreeLogo
                     h="70px"
-                    w="180px"
+                    w="220px"
                     my="10px"
                     color={logoColor}
+                    badgeColor={logoBadgeColor}
                   />
                 </Sidebar.Header>
                 <Sidebar.Content>
