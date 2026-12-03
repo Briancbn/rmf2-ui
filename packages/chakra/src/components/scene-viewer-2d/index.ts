@@ -21,10 +21,7 @@ export {
 export { SceneViewer2DAxisDisplay } from './scene-viewer-2d-axis-display';
 
 export { SceneViewer2DRobotPanel } from './scene-viewer-2d-robot-panel';
-export type { SceneViewer2DRobotPanelProps } from './scene-viewer-2d-robot-panel';
-
 export { SceneViewer2DPlanPanel } from './scene-viewer-2d-plan-panel';
-export type { SceneViewer2DPlanPanelProps } from './scene-viewer-2d-plan-panel';
 
 export type {
   UseSceneViewer2DProps,
@@ -33,7 +30,6 @@ export type {
   LoadMessage,
 } from './use-scene-viewer-2d';
 
-export { SceneInfo } from './scene-info';
-export type { SceneInfoProps } from './scene-info';
+export * from './scene-info';
 
 export * as SceneViewer2D from './namespace';

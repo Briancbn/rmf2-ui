@@ -1,60 +1,63 @@
-import { Box, Text, SimpleGrid } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
 import type { Robot } from '@rmf2-ui/data';
+import { RobotPanelBattery } from './robot-panel-battery';
+import { RobotPanelModeBadge } from './robot-panel-mode-badge';
 import { RobotPanelConnectionBadge } from './robot-panel-connection-badge';
-
-interface LabeledValueProps {
-  label: string;
-  value: string | number | undefined | null;
-}
-
-function LabeledValue({ label, value }: LabeledValueProps) {
-  return (
-    <Box>
-      <Text
-        fontSize="2xs"
-        color="fg.subtle"
-        textTransform="uppercase"
-        letterSpacing="wide"
-      >
-        {label}
-      </Text>
-      <Text fontSize="xs" fontWeight="medium">
-        {value ?? '—'}
-      </Text>
-    </Box>
-  );
-}
 
 export interface RobotPanelInfoProps {
   robot: Robot.State;
+  index: number;
+  robotClient: Robot.IClient;
+  selected?: boolean;
+  onSelect?: () => void;
 }
 
-export function RobotPanelInfo({ robot }: RobotPanelInfoProps) {
-  const batteryStr =
-    robot.batteryPercent != null ? `${robot.batteryPercent}%` : undefined;
-  const posStr =
-    robot.x != null && robot.y != null
-      ? `(${robot.x.toFixed(2)}, ${robot.y.toFixed(2)})`
-      : undefined;
-  const thetaDeg =
-    robot.theta != null
-      ? `${((robot.theta * 180) / Math.PI).toFixed(1)}°`
-      : undefined;
-
+export function RobotPanelInfo({
+  robot,
+  index,
+  robotClient,
+  selected = false,
+  onSelect,
+}: RobotPanelInfoProps) {
   return (
-    <Box>
-      <Box display="flex" alignItems="center" gap={2} mb={2}>
-        <RobotPanelConnectionBadge connection={robot.connection} />
-      </Box>
-      <SimpleGrid columns={2} gap={2}>
-        <LabeledValue label="Last Node" value={robot.lastNodeId} />
-        <LabeledValue label="Battery" value={batteryStr} />
-        <LabeledValue label="Position" value={posStr} />
-        <LabeledValue label="Heading" value={thetaDeg} />
-        {robot.operatingMode != null && (
-          <LabeledValue label="Mode" value={robot.operatingMode} />
+    <Flex
+      px="8px"
+      py="6px"
+      gap="8px"
+      alignItems="center"
+      cursor="pointer"
+      borderRadius="md"
+      bg={selected ? 'bg.subtle' : 'transparent'}
+      borderWidth="1px"
+      borderColor={selected ? 'border' : 'transparent'}
+      _hover={{ bg: 'bg.subtle' }}
+      onClick={onSelect}
+      minH="40px"
+    >
+      <Box
+        w="10px"
+        h="10px"
+        borderRadius="full"
+        bg={robotClient.getRobotColor(robot.robotId, index)}
+        flexShrink={0}
+      />
+      <Text fontSize="sm" fontWeight={600} flex="1" minW={0} truncate>
+        {robot.robotId}
+      </Text>
+      {robot.lastNodeId && (
+        <Text fontSize="xs" fontFamily="mono" color="fg.muted">
+          {robot.lastNodeId}
+        </Text>
+      )}
+      <Flex minW="100px" alignItems="center" justify="end">
+        {robot.connection === 'OFFLINE' && (
+          <RobotPanelConnectionBadge connection={robot.connection} />
         )}
-      </SimpleGrid>
-    </Box>
+        {robot.connection !== 'OFFLINE' && (
+          <RobotPanelModeBadge mode={robot.operatingMode} />
+        )}
+        <RobotPanelBattery percent={robot.batteryPercent} />
+      </Flex>
+    </Flex>
   );
 }

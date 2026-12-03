@@ -8,42 +8,12 @@ import type {
   RobotWaypoint,
 } from '@/pages/dashboard/system/map/components/robot-types';
 import type { RobotConfig } from '@/pages/dashboard/system/map/components/robot-types';
-import { MockMapClient } from './mock-map';
+import { MapClientError, MockMapClient } from './classes';
+import type { IMapClient, RobotPath } from './classes';
+
+export * from './classes';
 
 const MAP_BASE_URL: string = import.meta.env.VITE_MAP_BASE ?? '';
-
-// ── Error type ─────────────────────────────────────────────────────────────
-
-export class MapClientError extends Error {
-  constructor(
-    message: string,
-    public readonly status?: number,
-    public readonly isNetwork: boolean = false,
-  ) {
-    super(message);
-    this.name = 'MapClientError';
-  }
-}
-
-// ── Shared types ───────────────────────────────────────────────────────────
-
-export type RobotPath = {
-  waypoints: RobotWaypoint[];
-  /** Whether the path loops back to its first waypoint (closes the rendered polyline). */
-  loop: boolean;
-};
-
-// ── Interface ──────────────────────────────────────────────────────────────
-
-export interface IMapClient {
-  getRobotList(): Promise<RobotDefinition[]>;
-  /** Returns the URL to pass to Three.js GLTFLoader (binary route). */
-  getSceneUrl(): string;
-  getRobotPath(robotId: number): Promise<RobotPath>;
-  /** Returns the URL to pass to Three.js GLTFLoader (binary route). */
-  getModelUrl(robotModel: string): string;
-  getRobotPosition(robotId: number): Promise<RobotPositionResponse | null>;
-}
 
 const fallbackMapClient: IMapClient = new MockMapClient();
 

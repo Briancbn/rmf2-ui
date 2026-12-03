@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { SiteMap, Plan, Robot } from '@rmf2-ui/data';
 import { SceneViewer2D } from '../src/components/scene-viewer-2d';
+import { SceneInfo } from '../src/components/scene-viewer-2d/scene-info';
 import { RobotPanel } from '../src/components/robot-panel';
 import { PlanPanel } from '../src/components/plan-panel';
 
@@ -27,42 +28,23 @@ export const Default: Story = {
   ),
 };
 
-export const WithRobotPanel: Story = {
-  render: () => (
-    <SceneViewer2D.Root>
-      <SceneViewer2D.ViewportPositioner>
-        <SceneViewer2D.LoadingOverlay />
-        <SceneViewer2D.Viewport />
-        <SceneViewer2D.Controls />
-      </SceneViewer2D.ViewportPositioner>
-      <SceneViewer2D.RobotPanel />
-    </SceneViewer2D.Root>
-  ),
-};
-
-export const WithPlanPanel: Story = {
+export const WithSceneInfo: Story = {
   render: () => (
     <SceneViewer2D.Root planClient={new Plan.MockClient()}>
       <SceneViewer2D.ViewportPositioner>
         <SceneViewer2D.LoadingOverlay />
         <SceneViewer2D.Viewport />
         <SceneViewer2D.Controls />
+        <SceneViewer2D.AxisDisplay />
       </SceneViewer2D.ViewportPositioner>
-      <SceneViewer2D.PlanPanel />
-    </SceneViewer2D.Root>
-  ),
-};
-
-export const FullLayout: Story = {
-  render: () => (
-    <SceneViewer2D.Root planClient={new Plan.MockClient()}>
-      <SceneViewer2D.ViewportPositioner>
-        <SceneViewer2D.LoadingOverlay />
-        <SceneViewer2D.Viewport />
-        <SceneViewer2D.Controls />
-      </SceneViewer2D.ViewportPositioner>
-      <SceneViewer2D.RobotPanel />
-      <SceneViewer2D.PlanPanel />
+      <SceneInfo.Root>
+        <SceneInfo.RobotContent>
+          <SceneViewer2D.RobotPanel />
+        </SceneInfo.RobotContent>
+        <SceneInfo.PlanContent>
+          <SceneViewer2D.PlanPanel />
+        </SceneInfo.PlanContent>
+      </SceneInfo.Root>
     </SceneViewer2D.Root>
   ),
 };
@@ -108,7 +90,11 @@ export const CustomGrid: Story = {
         <SceneViewer2D.Viewport />
         <SceneViewer2D.Controls />
       </SceneViewer2D.ViewportPositioner>
-      <SceneViewer2D.RobotPanel />
+      <SceneInfo.Root>
+        <SceneInfo.RobotContent>
+          <SceneViewer2D.RobotPanel />
+        </SceneInfo.RobotContent>
+      </SceneInfo.Root>
     </SceneViewer2D.Root>
   ),
 };
