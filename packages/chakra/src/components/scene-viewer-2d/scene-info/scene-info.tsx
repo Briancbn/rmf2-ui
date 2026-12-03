@@ -1,44 +1,75 @@
-import { Box, Text } from '@chakra-ui/react';
-import type { BoxProps } from '@chakra-ui/react';
+import { Flex, Tabs } from '@chakra-ui/react';
+import type { ReactNode } from 'react';
 
-export interface SceneInfoProps extends BoxProps {
-  title?: string;
-  subtitle?: string;
+const TABS = [
+  { value: 'robots', label: 'Robots' },
+  { value: 'plans', label: 'Plans' },
+] as const;
+
+export interface SceneInfoRootProps {
+  children?: ReactNode;
 }
 
-export function SceneInfo({
-  title,
-  subtitle,
-  children,
-  ...rest
-}: SceneInfoProps) {
+export function SceneInfoRoot({ children }: SceneInfoRootProps) {
   return (
-    <Box
-      borderWidth="1px"
-      borderRadius="lg"
-      p={4}
-      display="flex"
-      flexDirection="column"
-      gap={3}
+    <Flex
+      direction="column"
+      w={{ base: '100%', xl: '360px' }}
+      flexShrink={0}
       h="100%"
-      overflowY="auto"
-      {...rest}
+      minH="440px"
     >
-      {(title || subtitle) && (
-        <Box>
-          {title && (
-            <Text fontWeight="semibold" fontSize="sm">
-              {title}
-            </Text>
-          )}
-          {subtitle && (
-            <Text fontSize="xs" color="fg.muted">
-              {subtitle}
-            </Text>
-          )}
-        </Box>
-      )}
+      <Tabs.Root
+        defaultValue="robots"
+        lazyMount
+        unmountOnExit
+        display="flex"
+        flexDirection="column"
+        flex="1"
+        minH={0}
+        borderWidth="1px"
+        borderColor="border.subtle"
+        borderRadius="lg"
+        overflow="hidden"
+      >
+        <Tabs.List flexShrink={0}>
+          {TABS.map(({ value, label }) => (
+            <Tabs.Trigger key={value} value={value}>
+              {label}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+        {children}
+      </Tabs.Root>
+    </Flex>
+  );
+}
+
+const tabContentProps = {
+  display: 'flex',
+  flexDirection: 'column' as const,
+  flex: '1',
+  minH: 0,
+  overflowY: 'auto' as const,
+  p: 3,
+};
+
+export interface SceneInfoContentProps {
+  children?: ReactNode;
+}
+
+export function SceneInfoRobotContent({ children }: SceneInfoContentProps) {
+  return (
+    <Tabs.Content value="robots" {...tabContentProps}>
       {children}
-    </Box>
+    </Tabs.Content>
+  );
+}
+
+export function SceneInfoPlanContent({ children }: SceneInfoContentProps) {
+  return (
+    <Tabs.Content value="plans" {...tabContentProps}>
+      {children}
+    </Tabs.Content>
   );
 }

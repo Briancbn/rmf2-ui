@@ -7,7 +7,7 @@ import type {
   RobotPositionResponse,
   RobotWaypoint,
 } from '@/pages/dashboard/system/map/components/robot-types';
-import type { IMapClient, RobotPath } from './map';
+import type { IMapClient, RobotPath } from './client-base';
 
 const FALLBACK_ROBOT_LIST: RobotDefinition[] = [
   { id: 1, name: 'AMR Demo', model: 'amr' },

@@ -1,9 +1,10 @@
 import type { MutableRefObject, Dispatch, SetStateAction } from 'react';
 import { useCallback } from 'react';
-import { Box, Slider, Text } from '@chakra-ui/react';
+import { Card, Separator, Stack } from '@chakra-ui/react';
 import type { Plan, Robot } from '@rmf2-ui/data';
-import { PlanPanelPlanCard } from './plan-panel-plan-card';
 import { PlanPanelPlanActions } from './plan-panel-plan-actions';
+import { PlanPanelScrubber } from './plan-panel-scrubber';
+import { PlanPanelPlanInfo } from './plan-panel-plan-info';
 
 export interface PlanData {
   byRobot: Record<string, Plan.Waypoint[]>;
@@ -21,7 +22,7 @@ export interface PlanPanelRootProps {
   robots: Robot.State[];
   plansByRobotRef: MutableRefObject<PlanData>;
   planStep: number;
-  setPlanStep: (step: number) => void;
+  setPlanStep: Dispatch<SetStateAction<number>>;
   bumpPlanRevision?: () => void;
   planModeActive: boolean;
   setPlanModeActive: Dispatch<SetStateAction<boolean>>;
@@ -45,119 +46,57 @@ export function PlanPanelRoot({
   clearPlanMode,
 }: PlanPanelRootProps) {
   const { byRobot, maxSteps } = plansByRobotRef.current;
-  const robotEntries = Object.entries(byRobot);
 
-  const loadPlan = useCallback(async () => {
-    try {
-      const cache = await planClient.getPlanCache();
-      const max = Math.max(
-        0,
-        ...Object.values(cache).map((wps) => wps.length - 1),
-      );
-      plansByRobotRef.current = { byRobot: cache, maxSteps: max };
+  const setPlanData = useCallback(
+    (data: PlanData) => {
+      plansByRobotRef.current = data;
       bumpPlanRevision?.();
-    } catch {
-      // ignore fetch errors
-    }
-  }, [planClient, plansByRobotRef, bumpPlanRevision]);
-
-  const submitPlan = useCallback(async () => {
-    const requests: Plan.TaskRequest[] = Object.entries(goalInfo.goals).map(
-      ([robotId, goalNodeId]) => ({ robotId, goal: goalNodeId }),
-    );
-    if (requests.length === 0) return;
-    await planClient.submitTasks(requests, { mode: 'submit' });
-    clearPlanMode();
-    await loadPlan();
-  }, [planClient, goalInfo, clearPlanMode, loadPlan]);
-
-  const armRobot = useCallback(
-    (robotId: string) => {
-      setGoalInfo((prev) => ({
-        ...prev,
-        armedRobotId: prev.armedRobotId === robotId ? null : robotId,
-      }));
     },
-    [setGoalInfo],
+    [plansByRobotRef, bumpPlanRevision],
   );
 
-  const enterPlanMode = useCallback(() => {
-    setPlanModeActive(true);
-    setGoalInfo({ armedRobotId: null, goals: {} });
-  }, [setPlanModeActive, setGoalInfo]);
-
   return (
-    <Box display="flex" flexDirection="column" gap={3}>
-      <PlanPanelPlanActions
-        robots={robots}
-        robotClient={robotClient}
-        goalInfo={goalInfo}
-        planModeActive={planModeActive}
-        onEnterPlanMode={enterPlanMode}
-        onClearPlanMode={clearPlanMode}
-        onArmRobot={armRobot}
-        onSubmit={submitPlan}
-        onLoad={loadPlan}
-      />
+    <Stack gap={3} flex="1" minH={0}>
+      <Card.Root variant="subtle" size="sm">
+        <Card.Body p={3}>
+          <PlanPanelPlanActions
+            planClient={planClient}
+            robotClient={robotClient}
+            robots={robots}
+            planModeActive={planModeActive}
+            setPlanModeActive={setPlanModeActive}
+            goalInfo={goalInfo}
+            setGoalInfo={setGoalInfo}
+            clearPlanMode={clearPlanMode}
+            setPlanData={setPlanData}
+          />
+        </Card.Body>
+      </Card.Root>
 
-      {robotEntries.length > 0 && (
-        <Box>
-          <Text
-            fontSize="2xs"
-            color="fg.subtle"
-            textTransform="uppercase"
-            letterSpacing="wide"
-            mb={2}
-          >
-            Current Plan
-          </Text>
-          <Box display="flex" flexDirection="column" gap={1} mb={3}>
-            {robotEntries.map(([robotId, waypoints]) => {
-              const robotIdx = robots.findIndex((r) => r.robotId === robotId);
-              const color = robotClient.getRobotColor(
-                robotId,
-                robotIdx >= 0 ? robotIdx : 0,
-              );
-              return (
-                <PlanPanelPlanCard
-                  key={robotId}
-                  robotId={robotId}
-                  robotColor={color}
-                  waypoints={waypoints}
-                  currentStep={planStep}
-                />
-              );
-            })}
-          </Box>
+      <Separator />
 
-          {maxSteps > 0 && (
-            <Box px={1}>
-              <Box display="flex" justifyContent="space-between" mb={1}>
-                <Text fontSize="xs" color="fg.muted">
-                  Step
-                </Text>
-                <Text fontSize="xs" color="fg.muted">
-                  {planStep}/{maxSteps}
-                </Text>
-              </Box>
-              <Slider.Root
-                min={0}
-                max={maxSteps}
-                step={1}
-                value={[planStep]}
-                onValueChange={(details) => setPlanStep(details.value[0] ?? 0)}
-              >
-                <Slider.Control>
-                  <Slider.Track>
-                    <Slider.Range />
-                  </Slider.Track>
-                  <Slider.Thumb index={0} />
-                </Slider.Control>
-              </Slider.Root>
-            </Box>
-          )}
-        </Box>
-      )}
-    </Box>
+      <Card.Root flex="1" minH={0} variant="subtle" size="sm">
+        <Card.Body
+          display="flex"
+          flexDirection="column"
+          gap={3}
+          overflow="hidden"
+          p={3}
+        >
+          <PlanPanelScrubber
+            maxSteps={maxSteps}
+            planStep={planStep}
+            setPlanStep={setPlanStep}
+          />
+          <PlanPanelPlanInfo
+            byRobot={byRobot}
+            maxSteps={maxSteps}
+            planStep={planStep}
+            setPlanStep={setPlanStep}
+            robotClient={robotClient}
+          />
+        </Card.Body>
+      </Card.Root>
+    </Stack>
   );
 }

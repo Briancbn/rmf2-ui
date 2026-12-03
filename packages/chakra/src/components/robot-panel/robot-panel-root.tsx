@@ -1,7 +1,8 @@
-import { useState, useCallback } from 'react';
-import { Box, Text } from '@chakra-ui/react';
+import { useEffect, useState } from 'react';
+import { Flex } from '@chakra-ui/react';
 import type { Robot } from '@rmf2-ui/data';
-import { RobotPanelCard } from './robot-panel-card';
+import { RobotPanelInfoList } from './robot-panel-info-list';
+import { RobotPanelSelectedCard } from './robot-panel-selected-card';
 
 export interface RobotPanelRootProps {
   robots: Robot.State[];
@@ -16,54 +17,49 @@ export function RobotPanelRoot({
   selectedRobotId = null,
   onSelectRobot,
 }: RobotPanelRootProps) {
-  const [expandedRobotId, setExpandedRobotId] = useState<string | null>(null);
-  const [factsheets, setFactsheets] = useState<
-    Record<string, Robot.Factsheet | null | undefined>
-  >({});
+  const [internalSelected, setInternalSelected] = useState<string | null>(null);
+  const selectedId = onSelectRobot ? selectedRobotId : internalSelected;
+  const setSelectedId = onSelectRobot ?? setInternalSelected;
 
-  const handleSelectRobot = useCallback(
-    (robotId: string) => {
-      const isSelected = selectedRobotId === robotId;
-      onSelectRobot?.(isSelected ? null : robotId);
-      setExpandedRobotId(isSelected ? null : robotId);
-    },
-    [selectedRobotId, onSelectRobot],
-  );
+  const [expanded, setExpanded] = useState(false);
+  const [factsheet, setFactsheet] = useState<Robot.Factsheet | null>(null);
 
-  const loadFactsheet = useCallback(
-    async (robotId: string) => {
-      if (factsheets[robotId] !== undefined) return;
-      const factsheet = await robotClient.getFactsheet(robotId);
-      setFactsheets((prev) => ({ ...prev, [robotId]: factsheet }));
-    },
-    [robotClient, factsheets],
-  );
+  const selectedRobot = robots.find((r) => r.robotId === selectedId) ?? null;
 
-  if (robots.length === 0) {
-    return (
-      <Box p={4} textAlign="center">
-        <Text fontSize="sm" color="fg.muted">
-          No robots
-        </Text>
-      </Box>
-    );
-  }
+  useEffect(() => {
+    if (!selectedId) {
+      setFactsheet(null);
+      return;
+    }
+    let cancelled = false;
+    robotClient
+      .getFactsheet(selectedId)
+      .then((fs) => {
+        if (!cancelled) setFactsheet(fs);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [robotClient, selectedId]);
 
   return (
-    <Box display="flex" flexDirection="column" gap={2}>
-      {robots.map((robot, i) => (
-        <RobotPanelCard
-          key={robot.robotId}
-          robot={robot}
-          robotIndex={i}
+    <Flex direction="column" flex="1" minH={0} gap={2}>
+      {!expanded && (
+        <RobotPanelInfoList
+          robots={robots}
           robotClient={robotClient}
-          isExpanded={expandedRobotId === robot.robotId}
-          isSelected={selectedRobotId === robot.robotId}
-          factsheet={factsheets[robot.robotId]}
-          onSelect={handleSelectRobot}
-          onLoadFactsheet={loadFactsheet}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
         />
-      ))}
-    </Box>
+      )}
+      <RobotPanelSelectedCard
+        robot={selectedRobot}
+        robotClient={robotClient}
+        factsheet={factsheet}
+        expanded={expanded}
+        onToggleExpanded={setExpanded}
+      />
+    </Flex>
   );
 }
