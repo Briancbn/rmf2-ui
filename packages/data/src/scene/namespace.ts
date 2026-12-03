@@ -3,7 +3,7 @@ export type {
   SceneBackground as Background,
   SceneBackgroundImage as BackgroundImage,
   SceneBackgroundColor as BackgroundColor,
-} from '../scene-viewer/classes/scene-client-base';
+  MockSceneClientOptions as MockClientOptions,
+} from './classes';
 
-export { MockSceneClient as MockClient } from '../scene-viewer/classes/mock-scene-client';
-export type { MockSceneClientOptions as MockClientOptions } from '../scene-viewer/classes/mock-scene-client';
+export { MockSceneClient as MockClient } from './classes';

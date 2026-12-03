@@ -14,6 +14,6 @@ export type {
   InstantActionError,
   InstantActionItem,
   InstantActionResult,
-} from './client-base';
+} from './classes';
 
-export { MockRobotClient as MockClient } from './mock-client';
+export { MockRobotClient as MockClient } from './classes';

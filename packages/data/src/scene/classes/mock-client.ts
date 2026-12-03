@@ -2,7 +2,7 @@ import type {
   ISceneClient,
   SceneBackground,
   SceneBackgroundImage,
-} from './scene-client-base';
+} from './client-base';
 
 export interface MockSceneClientOptions {
   /** Artificial delay before getBackground resolves, in milliseconds. Default: 0 */
