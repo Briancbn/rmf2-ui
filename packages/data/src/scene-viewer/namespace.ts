@@ -10,9 +10,9 @@ export type {
   LifLayout,
   LifMetaInformation,
   LifData,
-} from './types';
+} from '../map/types';
 
-export type { IMapClient } from './classes/map-client-base';
+export type { IMapClient } from '../map/client-base';
 
 export type {
   SceneBackgroundImage,
@@ -37,7 +37,7 @@ export type {
   InstantActionItem,
   InstantActionResult,
   IRobotClient,
-} from './classes/robot-client-base';
+} from '../robot/client-base';
 
 export type {
   PlanWaypoint,
@@ -46,17 +46,17 @@ export type {
   PlanStatus,
   PlanTaskRequest,
   IPlanClient,
-} from './classes/plan-client-base';
+} from '../plan/client-base';
 
-export { MockMapClient } from './classes/mock-map-client';
+export { MockMapClient } from '../map/mock-client';
 export type {
   MockMapClientOptions,
   GridLayout,
   GridObstacle,
-} from './classes/mock-map-client';
+} from '../map/mock-client';
 
 export { MockSceneClient } from './classes/mock-scene-client';
 export type { MockSceneClientOptions } from './classes/mock-scene-client';
 
-export { MockRobotClient } from './classes/mock-robot-client';
-export { MockPlanClient } from './classes/mock-plan-client';
+export { MockRobotClient } from '../robot/mock-client';
+export { MockPlanClient } from '../plan/mock-client';

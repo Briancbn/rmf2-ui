@@ -5,7 +5,7 @@ import type {
   RobotFactsheet,
   RobotOrder,
   RobotState,
-} from './robot-client-base';
+} from './client-base';
 
 const DEFAULT_ROBOTS: RobotState[] = [
   {

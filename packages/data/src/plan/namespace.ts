@@ -5,6 +5,6 @@ export type {
   PlanTaskSubmitResult as TaskSubmitResult,
   PlanStatus as Status,
   PlanTaskRequest as TaskRequest,
-} from '../scene-viewer/classes/plan-client-base';
+} from './client-base';
 
-export { MockPlanClient as MockClient } from '../scene-viewer/classes/mock-plan-client';
+export { MockPlanClient as MockClient } from './mock-client';

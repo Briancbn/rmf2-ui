@@ -1,10 +1,10 @@
-export type { IMapClient } from './map-client-base';
-export { MockMapClient } from './mock-map-client';
+export type { IMapClient } from '../../map/client-base';
+export { MockMapClient } from '../../map/mock-client';
 export type {
   MockMapClientOptions,
   GridLayout,
   GridObstacle,
-} from './mock-map-client';
+} from '../../map/mock-client';
 
 export type {
   ISceneClient,
@@ -31,8 +31,8 @@ export type {
   InstantActionError,
   InstantActionItem,
   InstantActionResult,
-} from './robot-client-base';
-export { MockRobotClient } from './mock-robot-client';
+} from '../../robot/client-base';
+export { MockRobotClient } from '../../robot/mock-client';
 
 export type {
   IPlanClient,
@@ -41,5 +41,5 @@ export type {
   PlanTaskSubmitResult,
   PlanStatus,
   PlanTaskRequest,
-} from './plan-client-base';
-export { MockPlanClient } from './mock-plan-client';
+} from '../../plan/client-base';
+export { MockPlanClient } from '../../plan/mock-client';
