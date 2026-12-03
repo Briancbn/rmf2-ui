@@ -1,11 +1,11 @@
-export type { IMapClient as IClient } from '../scene-viewer/classes/map-client-base';
+export type { IMapClient as IClient } from './client-base';
 
-export { MockMapClient as MockClient } from '../scene-viewer/classes/mock-map-client';
+export { MockMapClient as MockClient } from './mock-client';
 export type {
   MockMapClientOptions as MockClientOptions,
   GridLayout,
   GridObstacle,
-} from '../scene-viewer/classes/mock-map-client';
+} from './mock-client';
 
 export type {
   LifData,
@@ -19,4 +19,4 @@ export type {
   LifStation,
   LifStationPosition,
   LifMetaInformation,
-} from '../scene-viewer/types';
+} from './types';

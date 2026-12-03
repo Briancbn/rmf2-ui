@@ -5,7 +5,7 @@ import type {
   PlanTaskStatus,
   PlanTaskSubmitResult,
   PlanWaypoint,
-} from './plan-client-base';
+} from './client-base';
 
 const DEMO_TASKS: PlanTaskStatus[] = [
   {

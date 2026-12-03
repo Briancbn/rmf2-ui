@@ -14,6 +14,6 @@ export type {
   InstantActionError,
   InstantActionItem,
   InstantActionResult,
-} from '../scene-viewer/classes/robot-client-base';
+} from './client-base';
 
-export { MockRobotClient as MockClient } from '../scene-viewer/classes/mock-robot-client';
+export { MockRobotClient as MockClient } from './mock-client';
