@@ -1,4 +1,4 @@
-import type { LifData } from './types';
+import type { LifData } from './lif';
 
 export interface IMapClient {
   getMapData(): Promise<LifData>;

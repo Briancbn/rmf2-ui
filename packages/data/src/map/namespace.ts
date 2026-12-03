@@ -1,13 +1,5 @@
-export type { IMapClient as IClient } from './client-base';
-
-export { MockMapClient as MockClient } from './mock-client';
 export type {
-  MockMapClientOptions as MockClientOptions,
-  GridLayout,
-  GridObstacle,
-} from './mock-client';
-
-export type {
+  IMapClient as IClient,
   LifData,
   LifLayout,
   LifNode,
@@ -19,4 +11,9 @@ export type {
   LifStation,
   LifStationPosition,
   LifMetaInformation,
-} from './types';
+  MockMapClientOptions as MockClientOptions,
+  GridLayout,
+  GridObstacle,
+} from './classes';
+
+export { MockMapClient as MockClient } from './classes';

@@ -10,16 +10,15 @@ export type {
   LifLayout,
   LifMetaInformation,
   LifData,
-} from '../map/types';
-
-export type { IMapClient } from '../map/client-base';
+  IMapClient,
+} from '../map/classes';
 
 export type {
   SceneBackgroundImage,
   SceneBackgroundColor,
   SceneBackground,
   ISceneClient,
-} from './classes/scene-client-base';
+} from '../scene/classes';
 
 export type {
   RobotConnection,
@@ -37,7 +36,7 @@ export type {
   InstantActionItem,
   InstantActionResult,
   IRobotClient,
-} from '../robot/client-base';
+} from '../robot/classes';
 
 export type {
   PlanWaypoint,
@@ -46,17 +45,17 @@ export type {
   PlanStatus,
   PlanTaskRequest,
   IPlanClient,
-} from '../plan/client-base';
+} from '../plan/classes';
 
-export { MockMapClient } from '../map/mock-client';
+export { MockMapClient } from '../map/classes';
 export type {
   MockMapClientOptions,
   GridLayout,
   GridObstacle,
-} from '../map/mock-client';
+} from '../map/classes';
 
-export { MockSceneClient } from './classes/mock-scene-client';
-export type { MockSceneClientOptions } from './classes/mock-scene-client';
+export { MockSceneClient } from '../scene/classes';
+export type { MockSceneClientOptions } from '../scene/classes';
 
-export { MockRobotClient } from '../robot/mock-client';
-export { MockPlanClient } from '../plan/mock-client';
+export { MockRobotClient } from '../robot/classes';
+export { MockPlanClient } from '../plan/classes';

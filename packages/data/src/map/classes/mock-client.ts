@@ -4,7 +4,7 @@ import type {
   LifMetaInformation,
   LifNode,
   LifEdge,
-} from './types';
+} from './lif';
 import type { IMapClient } from './client-base';
 
 const FALLBACK_LIF_VERSION = '1.1.0';
