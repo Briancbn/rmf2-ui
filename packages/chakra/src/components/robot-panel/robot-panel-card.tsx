@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   Accordion,
   Box,
@@ -11,6 +12,7 @@ import { RobotPanelBattery } from './robot-panel-battery';
 import { RobotPanelModeBadge } from './robot-panel-mode-badge';
 import { RobotPanelConnectionBadge } from './robot-panel-connection-badge';
 import { RobotPanelInstantActions } from './robot-panel-instant-actions';
+import { useRobotPanelCard } from './use-robot-panel';
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -27,18 +29,26 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 export interface RobotPanelCardProps {
   robot: Robot.State;
-  robotClient: Robot.IClient;
-  factsheet?: Robot.Factsheet | null;
   expanded?: boolean;
 }
 
-export function RobotPanelCard({
-  robot,
-  robotClient,
-  factsheet = null,
-  expanded,
-}: RobotPanelCardProps) {
+export function RobotPanelCard({ robot, expanded }: RobotPanelCardProps) {
+  const { robotClient } = useRobotPanelCard();
+  const [factsheet, setFactsheet] = useState<Robot.Factsheet | null>(null);
   const fmt = (v: number | null) => (v == null ? '—' : v.toFixed(3));
+
+  useEffect(() => {
+    let cancelled = false;
+    robotClient
+      .getFactsheet(robot.robotId)
+      .then((fs) => {
+        if (!cancelled) setFactsheet(fs);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [robotClient, robot.robotId]);
 
   const ts = factsheet?.typeSpecification;
   const pp = factsheet?.physicalParameters;

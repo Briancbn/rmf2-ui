@@ -1,24 +1,21 @@
 import { useState } from 'react';
 import { Flex, HStack, IconButton, Stack, Text } from '@chakra-ui/react';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
-import type { Robot } from '@rmf2-ui/data';
 import { RobotPanelInfo } from './robot-panel-info';
+import { useRobotPanelInfoList } from './use-robot-panel';
 
 export interface RobotPanelInfoListProps {
-  robots: Robot.State[];
-  robotClient: Robot.IClient;
-  selectedId?: string | null;
-  onSelect?: (robotId: string | null) => void;
   pageSize?: number;
+  /** Keep the list mounted even while the selected card is expanded. */
+  alwaysVisible?: boolean;
 }
 
 export function RobotPanelInfoList({
-  robots,
-  robotClient,
-  selectedId = null,
-  onSelect,
   pageSize = 10,
-}: RobotPanelInfoListProps) {
+  alwaysVisible = false,
+}: RobotPanelInfoListProps = {}) {
+  const { robots, robotIndexMap, selectedId, setSelectedId, expanded } =
+    useRobotPanelInfoList();
   const [page, setPage] = useState(0);
 
   const totalPages = Math.max(1, Math.ceil(robots.length / pageSize));
@@ -28,7 +25,7 @@ export function RobotPanelInfoList({
     (safePage + 1) * pageSize,
   );
 
-  const robotIndexMap = new Map(robots.map((r, i) => [r.robotId, i]));
+  if (expanded && !alwaysVisible) return null;
 
   if (robots.length === 0) {
     return (
@@ -77,10 +74,9 @@ export function RobotPanelInfoList({
             key={robot.robotId}
             robot={robot}
             index={robotIndexMap.get(robot.robotId) ?? 0}
-            robotClient={robotClient}
             selected={robot.robotId === selectedId}
             onSelect={() =>
-              onSelect?.(robot.robotId === selectedId ? null : robot.robotId)
+              setSelectedId(robot.robotId === selectedId ? null : robot.robotId)
             }
           />
         ))}

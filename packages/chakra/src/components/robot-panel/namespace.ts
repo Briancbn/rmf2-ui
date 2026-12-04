@@ -5,7 +5,6 @@ export { RobotPanelInfoList as InfoList } from './robot-panel-info-list';
 export type { RobotPanelInfoListProps as InfoListProps } from './robot-panel-info-list';
 
 export { RobotPanelSelectedCard as SelectedCard } from './robot-panel-selected-card';
-export type { RobotPanelSelectedCardProps as SelectedCardProps } from './robot-panel-selected-card';
 
 export { RobotPanelCard as Card } from './robot-panel-card';
 export type { RobotPanelCardProps as CardProps } from './robot-panel-card';
@@ -27,3 +26,6 @@ export type { RobotPanelInstantActionsProps as InstantActionsProps } from './rob
 
 export { RobotPanelDebugConfirmButton as DebugConfirmButton } from './robot-panel-debug-confirm-button';
 export type { RobotPanelDebugConfirmButtonProps as DebugConfirmButtonProps } from './robot-panel-debug-confirm-button';
+
+export { useRobotPanel } from './use-robot-panel';
+export type { UseRobotPanelProps } from './use-robot-panel';

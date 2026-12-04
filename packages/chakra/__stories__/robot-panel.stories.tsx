@@ -51,7 +51,10 @@ type Story = StoryObj;
 export const Default: Story = {
   render: () => (
     <div style={{ width: 320, padding: 16 }}>
-      <RobotPanel.Root robots={mockRobots} robotClient={mockClient} />
+      <RobotPanel.Root robots={mockRobots} robotClient={mockClient}>
+        <RobotPanel.InfoList />
+        <RobotPanel.SelectedCard />
+      </RobotPanel.Root>
     </div>
   ),
 };
@@ -62,8 +65,22 @@ export const WithSelection: Story = {
       <RobotPanel.Root
         robots={mockRobots}
         robotClient={mockClient}
-        selectedRobotId="AMR-001"
-      />
+        autoSelectFirst
+      >
+        <RobotPanel.InfoList />
+        <RobotPanel.SelectedCard />
+      </RobotPanel.Root>
+    </div>
+  ),
+};
+
+/** List only — no selected-card detail. */
+export const ListOnly: Story = {
+  render: () => (
+    <div style={{ width: 320, padding: 16 }}>
+      <RobotPanel.Root robots={mockRobots} robotClient={mockClient}>
+        <RobotPanel.InfoList />
+      </RobotPanel.Root>
     </div>
   ),
 };
@@ -71,7 +88,10 @@ export const WithSelection: Story = {
 export const Empty: Story = {
   render: () => (
     <div style={{ width: 320, padding: 16 }}>
-      <RobotPanel.Root robots={[]} robotClient={mockClient} />
+      <RobotPanel.Root robots={[]} robotClient={mockClient}>
+        <RobotPanel.InfoList />
+        <RobotPanel.SelectedCard />
+      </RobotPanel.Root>
     </div>
   ),
 };
