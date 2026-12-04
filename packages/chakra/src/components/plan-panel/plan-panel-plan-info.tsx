@@ -1,23 +1,12 @@
 import { useState } from 'react';
 import { Box, Flex, Stack, Text } from '@chakra-ui/react';
-import type { Plan, Robot } from '@rmf2-ui/data';
 import { PlanPanelPlanCard } from './plan-panel-plan-card';
+import { usePlanPanelPlanInfo } from './use-plan-panel';
 
-export interface PlanPanelPlanInfoProps {
-  byRobot: Record<string, Plan.Waypoint[]>;
-  maxSteps: number;
-  planStep: number;
-  setPlanStep?: (step: number) => void;
-  robotClient: Robot.IClient;
-}
-
-export function PlanPanelPlanInfo({
-  byRobot,
-  maxSteps,
-  planStep,
-  setPlanStep,
-  robotClient,
-}: PlanPanelPlanInfoProps) {
+export function PlanPanelPlanInfo() {
+  const { planData, planStep, setPlanStep, robotClient } =
+    usePlanPanelPlanInfo();
+  const { byRobot, maxSteps } = planData;
   const robotIds = Object.keys(byRobot);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 

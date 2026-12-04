@@ -3,11 +3,11 @@ import type { Robot } from '@rmf2-ui/data';
 import { RobotPanelBattery } from './robot-panel-battery';
 import { RobotPanelModeBadge } from './robot-panel-mode-badge';
 import { RobotPanelConnectionBadge } from './robot-panel-connection-badge';
+import { useRobotPanelInfo } from './use-robot-panel';
 
 export interface RobotPanelInfoProps {
   robot: Robot.State;
   index: number;
-  robotClient: Robot.IClient;
   selected?: boolean;
   onSelect?: () => void;
 }
@@ -15,10 +15,10 @@ export interface RobotPanelInfoProps {
 export function RobotPanelInfo({
   robot,
   index,
-  robotClient,
   selected = false,
   onSelect,
 }: RobotPanelInfoProps) {
+  const { robotClient } = useRobotPanelInfo();
   return (
     <Flex
       px="8px"

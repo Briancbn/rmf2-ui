@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
 import { Box, Flex, HStack, IconButton, Slider, Text } from '@chakra-ui/react';
 import { LuPlay, LuPause, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
+import { usePlanPanelScrubber } from './use-plan-panel';
 
 const PLAY_MS = 600;
 
@@ -12,17 +12,8 @@ const iconButtonProps = {
   css: { _icon: { width: '18px', height: '18px' } },
 } as const;
 
-export interface PlanPanelScrubberProps {
-  maxSteps: number;
-  planStep: number;
-  setPlanStep: Dispatch<SetStateAction<number>>;
-}
-
-export function PlanPanelScrubber({
-  maxSteps,
-  planStep,
-  setPlanStep,
-}: PlanPanelScrubberProps) {
+export function PlanPanelScrubber() {
+  const { maxSteps, planStep, setPlanStep } = usePlanPanelScrubber();
   const [playing, setPlaying] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 

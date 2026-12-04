@@ -1,5 +1,17 @@
-import { Flex, Stack, Text } from '@chakra-ui/react';
-import { Card, SceneInfo, SceneViewer2D } from '@rmf2-ui/chakra';
+import {
+  Card as ChakraCard,
+  Flex,
+  Separator,
+  Stack,
+  Text,
+} from '@chakra-ui/react';
+import {
+  Card,
+  PlanPanel,
+  RobotPanel,
+  SceneInfo,
+  SceneViewer2D,
+} from '@rmf2-ui/chakra';
 import { Plan, Robot, Scene, SiteMap } from '@rmf2-ui/data';
 
 // Mock clients for now — swap these for the live VDA5050 map/robot/plan
@@ -60,10 +72,32 @@ export function SceneViewer2DPage() {
 
           <SceneInfo.Root>
             <SceneInfo.RobotContent>
-              <SceneViewer2D.RobotPanel />
+              <SceneViewer2D.RobotPanel>
+                <RobotPanel.InfoList />
+                <RobotPanel.SelectedCard />
+              </SceneViewer2D.RobotPanel>
             </SceneInfo.RobotContent>
             <SceneInfo.PlanContent>
-              <SceneViewer2D.PlanPanel />
+              <SceneViewer2D.PlanPanel>
+                <ChakraCard.Root variant="subtle" size="sm">
+                  <ChakraCard.Body p={3}>
+                    <PlanPanel.PlanActions />
+                  </ChakraCard.Body>
+                </ChakraCard.Root>
+                <Separator />
+                <ChakraCard.Root flex="1" minH={0} variant="subtle" size="sm">
+                  <ChakraCard.Body
+                    display="flex"
+                    flexDirection="column"
+                    gap={3}
+                    overflow="hidden"
+                    p={3}
+                  >
+                    <PlanPanel.Scrubber />
+                    <PlanPanel.PlanInfo />
+                  </ChakraCard.Body>
+                </ChakraCard.Root>
+              </SceneViewer2D.PlanPanel>
             </SceneInfo.PlanContent>
           </SceneInfo.Root>
         </SceneViewer2D.Root>

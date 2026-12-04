@@ -29,13 +29,17 @@ const mockRobots: Robot.State[] = [
 ];
 
 function PlanPanelStory() {
-  const state = PlanPanel.usePlanPanel({
-    planClient: mockPlanClient,
-    robotClient: mockRobotClient,
-  });
   return (
     <div style={{ width: 320, padding: 16 }}>
-      <PlanPanel.Root {...state} robots={mockRobots} />
+      <PlanPanel.Root
+        planClient={mockPlanClient}
+        robotClient={mockRobotClient}
+        robots={mockRobots}
+      >
+        <PlanPanel.PlanActions />
+        <PlanPanel.Scrubber />
+        <PlanPanel.PlanInfo />
+      </PlanPanel.Root>
     </div>
   );
 }

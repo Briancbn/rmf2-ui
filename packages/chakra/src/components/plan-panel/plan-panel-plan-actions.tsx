@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
 import {
   Badge,
   Box,
@@ -11,38 +10,29 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { LuCrosshair, LuEye, LuPlus, LuSend, LuX } from 'react-icons/lu';
-import type { Plan, Robot } from '@rmf2-ui/data';
+import type { Plan } from '@rmf2-ui/data';
 import { RobotPanelDebugConfirmButton } from '../robot-panel/robot-panel-debug-confirm-button';
-import type { GoalInfo, PlanData } from './plan-panel-root';
+import type { PlanData } from './use-plan-panel';
+import { usePlanPanelPlanActions } from './use-plan-panel';
 
 interface GoalRow {
   robotId: string;
   goal: string;
 }
 
-export interface PlanPanelPlanActionsProps {
-  planClient: Plan.IClient;
-  robotClient: Robot.IClient;
-  robots: Robot.State[];
-  planModeActive: boolean;
-  setPlanModeActive: Dispatch<SetStateAction<boolean>>;
-  goalInfo: GoalInfo;
-  setGoalInfo: Dispatch<SetStateAction<GoalInfo>>;
-  clearPlanMode: () => void;
-  setPlanData: (data: PlanData) => void;
-}
+export function PlanPanelPlanActions() {
+  const {
+    planClient,
+    robotClient,
+    robots,
+    planModeActive,
+    setPlanModeActive,
+    goalInfo,
+    setGoalInfo,
+    clearPlanMode,
+    setPlanData,
+  } = usePlanPanelPlanActions();
 
-export function PlanPanelPlanActions({
-  planClient,
-  robotClient,
-  robots,
-  planModeActive,
-  setPlanModeActive,
-  goalInfo,
-  setGoalInfo,
-  clearPlanMode,
-  setPlanData,
-}: PlanPanelPlanActionsProps) {
   const [rows, setRows] = useState<GoalRow[]>([
     { robotId: robots[0]?.robotId ?? '', goal: '' },
   ]);

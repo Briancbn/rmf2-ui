@@ -39,10 +39,17 @@ export const WithSceneInfo: Story = {
       </SceneViewer2D.ViewportPositioner>
       <SceneInfo.Root>
         <SceneInfo.RobotContent>
-          <SceneViewer2D.RobotPanel />
+          <SceneViewer2D.RobotPanel>
+            <RobotPanel.InfoList />
+            <RobotPanel.SelectedCard />
+          </SceneViewer2D.RobotPanel>
         </SceneInfo.RobotContent>
         <SceneInfo.PlanContent>
-          <SceneViewer2D.PlanPanel />
+          <SceneViewer2D.PlanPanel>
+            <PlanPanel.PlanActions />
+            <PlanPanel.Scrubber />
+            <PlanPanel.PlanInfo />
+          </SceneViewer2D.PlanPanel>
         </SceneInfo.PlanContent>
       </SceneInfo.Root>
     </SceneViewer2D.Root>
@@ -92,7 +99,10 @@ export const CustomGrid: Story = {
       </SceneViewer2D.ViewportPositioner>
       <SceneInfo.Root>
         <SceneInfo.RobotContent>
-          <SceneViewer2D.RobotPanel />
+          <SceneViewer2D.RobotPanel>
+            <RobotPanel.InfoList />
+            <RobotPanel.SelectedCard />
+          </SceneViewer2D.RobotPanel>
         </SceneInfo.RobotContent>
       </SceneInfo.Root>
     </SceneViewer2D.Root>
@@ -115,10 +125,10 @@ function StandaloneRobotPanelDemo() {
   ];
   return (
     <div style={{ width: 320, padding: 16 }}>
-      <RobotPanel.Root
-        robots={mockRobots}
-        robotClient={new Robot.MockClient()}
-      />
+      <RobotPanel.Root robots={mockRobots} robotClient={new Robot.MockClient()}>
+        <RobotPanel.InfoList />
+        <RobotPanel.SelectedCard />
+      </RobotPanel.Root>
     </div>
   );
 }
@@ -129,13 +139,16 @@ export const StandaloneRobotPanel: Story = {
 
 // Standalone PlanPanel without SceneViewer2D context
 function StandalonePlanPanelDemo() {
-  const state = PlanPanel.usePlanPanel({
-    planClient: new Plan.MockClient(),
-    robotClient: new Robot.MockClient(),
-  });
   return (
     <div style={{ width: 320, padding: 16 }}>
-      <PlanPanel.Root {...state} robots={[]} />
+      <PlanPanel.Root
+        planClient={new Plan.MockClient()}
+        robotClient={new Robot.MockClient()}
+      >
+        <PlanPanel.PlanActions />
+        <PlanPanel.Scrubber />
+        <PlanPanel.PlanInfo />
+      </PlanPanel.Root>
     </div>
   );
 }
