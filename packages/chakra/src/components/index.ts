@@ -8,5 +8,8 @@ export * from './separator';
 export * from './sidebar';
 export * from './theme-switcher';
 export * from './process-viewer';
+export * from './robot-panel';
+export * from './plan-panel';
 export * from './schedule-viewer';
+export * from './scene-viewer-2d';
 export * from './task-viewer';
