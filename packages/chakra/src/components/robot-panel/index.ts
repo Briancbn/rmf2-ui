@@ -5,6 +5,7 @@ export { RobotPanelInfoList } from './robot-panel-info-list';
 export type { RobotPanelInfoListProps } from './robot-panel-info-list';
 
 export { RobotPanelSelectedCard } from './robot-panel-selected-card';
+export type { RobotPanelSelectedCardProps } from './robot-panel-selected-card';
 
 export { RobotPanelCard } from './robot-panel-card';
 export type { RobotPanelCardProps } from './robot-panel-card';

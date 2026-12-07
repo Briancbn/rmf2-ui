@@ -1,9 +1,13 @@
+import type { BoxProps } from '@chakra-ui/react';
 import { Box, IconButton } from '@chakra-ui/react';
 import { LuMaximize2, LuMinimize2 } from 'react-icons/lu';
 import { RobotPanelCard } from './robot-panel-card';
 import { useRobotPanelSelectedCard } from './use-robot-panel';
 
-export function RobotPanelSelectedCard() {
+export interface RobotPanelSelectedCardProps
+  extends Omit<BoxProps, 'children'> {}
+
+export function RobotPanelSelectedCard(props: RobotPanelSelectedCardProps) {
   const { robot, expanded, setExpanded } = useRobotPanelSelectedCard();
   if (!robot) return null;
 
@@ -15,6 +19,7 @@ export function RobotPanelSelectedCard() {
       flexShrink={0}
       display={expanded ? 'flex' : undefined}
       flexDirection={expanded ? 'column' : undefined}
+      {...props}
     >
       <RobotPanelCard robot={robot} expanded={expanded} />
       <IconButton

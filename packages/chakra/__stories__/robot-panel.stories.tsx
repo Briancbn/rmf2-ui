@@ -1,4 +1,6 @@
+import type React from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
+import { Box } from '@chakra-ui/react';
 import { Robot } from '@rmf2-ui/data';
 import { RobotPanel } from '../src/components/robot-panel';
 
@@ -44,12 +46,43 @@ const DUMMY_ROBOTS: Robot.State[] = [
   },
 ];
 
+/** Generate more robots than one page holds, to exercise `pageSize`. */
+const createRobots = (count: number): Robot.State[] =>
+  Array.from({ length: count }, (_, i) => ({
+    robotId: `AMR-${String(i + 1).padStart(3, '0')}`,
+    connection: i % 5 === 0 ? 'OFFLINE' : 'ONLINE',
+    batteryPercent: (i * 7) % 100,
+    x: i * 1.5,
+    y: i * -0.5,
+    theta: (i * Math.PI) / 6,
+    lastNodeId: `node-${i + 1}`,
+    operatingMode: i % 5 === 0 ? null : 'AUTOMATIC',
+    actionStates: [],
+    nodeStates: [],
+    edgeStates: [],
+  }));
+
 const meta = {
   title: 'RMF2-UI/RobotPanel',
   tags: ['autodocs'],
   parameters: {
     backgrounds: { disable: true },
+    // Drop Storybook's own 1rem padding so the decorator below can size
+    // itself against the viewport exactly.
+    layout: 'fullscreen',
   },
+  /**
+   * Give every story a definite full-screen height to grow into. The global
+   * preview decorator only sets `minH`, which a percentage height cannot
+   * resolve against; the offset accounts for that decorator's `p={4}`.
+   */
+  decorators: [
+    (Story: React.ComponentType) => (
+      <Box h="calc(100vh - 32px)" w="100%">
+        <Story />
+      </Box>
+    ),
+  ],
 } satisfies Meta;
 
 export default meta;
@@ -59,12 +92,10 @@ export const Default: Story = {
   render: () => {
     const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
     return (
-      <div style={{ width: 320, padding: 16 }}>
-        <RobotPanel.Root robotClient={mockRobotClient}>
-          <RobotPanel.InfoList />
-          <RobotPanel.SelectedCard />
-        </RobotPanel.Root>
-      </div>
+      <RobotPanel.Root robotClient={mockRobotClient}>
+        <RobotPanel.InfoList />
+        <RobotPanel.SelectedCard />
+      </RobotPanel.Root>
     );
   },
 };
@@ -73,12 +104,10 @@ export const WithSelection: Story = {
   render: () => {
     const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
     return (
-      <div style={{ width: 320, padding: 16 }}>
-        <RobotPanel.Root robotClient={mockRobotClient} autoSelectFirst>
-          <RobotPanel.InfoList />
-          <RobotPanel.SelectedCard />
-        </RobotPanel.Root>
-      </div>
+      <RobotPanel.Root robotClient={mockRobotClient} autoSelectFirst>
+        <RobotPanel.InfoList />
+        <RobotPanel.SelectedCard />
+      </RobotPanel.Root>
     );
   },
 };
@@ -88,11 +117,9 @@ export const ListOnly: Story = {
   render: () => {
     const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
     return (
-      <div style={{ width: 320, padding: 16 }}>
-        <RobotPanel.Root robotClient={mockRobotClient}>
-          <RobotPanel.InfoList />
-        </RobotPanel.Root>
-      </div>
+      <RobotPanel.Root robotClient={mockRobotClient}>
+        <RobotPanel.InfoList />
+      </RobotPanel.Root>
     );
   },
 };
@@ -101,12 +128,57 @@ export const Empty: Story = {
   render: () => {
     const emptyRobotClient = new Robot.MockClient([]);
     return (
-      <div style={{ width: 320, padding: 16 }}>
-        <RobotPanel.Root robotClient={emptyRobotClient}>
-          <RobotPanel.InfoList />
-          <RobotPanel.SelectedCard />
-        </RobotPanel.Root>
-      </div>
+      <RobotPanel.Root robotClient={emptyRobotClient}>
+        <RobotPanel.InfoList />
+        <RobotPanel.SelectedCard />
+      </RobotPanel.Root>
+    );
+  },
+};
+
+/**
+ * `alwaysVisible` keeps the list mounted while the selected card is expanded —
+ * without it the list unmounts and the card takes over the panel. The list is
+ * sized to its content and capped so the expanded card gets the rest.
+ */
+export const AlwaysVisibleList: Story = {
+  render: () => {
+    const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
+    return (
+      <RobotPanel.Root
+        robotClient={mockRobotClient}
+        autoSelectFirst
+        initialExpanded
+      >
+        <RobotPanel.InfoList alwaysVisible flex={1} />
+        <RobotPanel.SelectedCard />
+      </RobotPanel.Root>
+    );
+  },
+};
+
+/** More robots than one page holds — pager appears above the list. */
+export const MultiplePages: Story = {
+  render: () => {
+    const mockRobotClient = new Robot.MockClient(createRobots(24));
+    return (
+      <RobotPanel.Root robotClient={mockRobotClient}>
+        <RobotPanel.InfoList pageSize={10} />
+        <RobotPanel.SelectedCard />
+      </RobotPanel.Root>
+    );
+  },
+};
+
+/** Sizing overridden to a thin sidebar-style panel. */
+export const Thin: Story = {
+  render: () => {
+    const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
+    return (
+      <RobotPanel.Root robotClient={mockRobotClient} w="320px" p="16px">
+        <RobotPanel.InfoList />
+        <RobotPanel.SelectedCard />
+      </RobotPanel.Root>
     );
   },
 };

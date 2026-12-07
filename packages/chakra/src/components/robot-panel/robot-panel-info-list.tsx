@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import type { FlexProps } from '@chakra-ui/react';
 import { Flex, HStack, IconButton, Stack, Text } from '@chakra-ui/react';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { RobotPanelInfo } from './robot-panel-info';
 import { useRobotPanelInfoList } from './use-robot-panel';
 
-export interface RobotPanelInfoListProps {
+export interface RobotPanelInfoListProps extends Omit<FlexProps, 'children'> {
   pageSize?: number;
   /** Keep the list mounted even while the selected card is expanded. */
   alwaysVisible?: boolean;
@@ -13,7 +14,8 @@ export interface RobotPanelInfoListProps {
 export function RobotPanelInfoList({
   pageSize = 10,
   alwaysVisible = false,
-}: RobotPanelInfoListProps = {}) {
+  ...rest
+}: RobotPanelInfoListProps) {
   const { robots, robotIndexMap, selectedId, setSelectedId, expanded } =
     useRobotPanelInfoList();
   const [page, setPage] = useState(0);
@@ -29,14 +31,16 @@ export function RobotPanelInfoList({
 
   if (robots.length === 0) {
     return (
-      <Text color="fg.muted" fontSize="sm">
-        No robots connected.
-      </Text>
+      <Flex direction="column" gap={0} flex="1" minH={0} {...rest}>
+        <Text color="fg.muted" fontSize="sm">
+          No robots connected.
+        </Text>
+      </Flex>
     );
   }
 
   return (
-    <Flex direction="column" gap={0} flex="1" minH={0}>
+    <Flex direction="column" gap={0} flex="1" minH={0} {...rest}>
       {totalPages > 1 && (
         <HStack
           justify="space-between"

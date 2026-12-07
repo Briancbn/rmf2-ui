@@ -15,24 +15,29 @@ export interface UseRobotPanelProps {
 }
 
 export function useRobotPanel(props: UseRobotPanelProps) {
-  const robotClient = props.robotClient;
-  const externalRobots = props.robots;
-  const autoSelectFirst = props.autoSelectFirst ?? false;
+  const {
+    robotClient,
+    robots: externalRobots,
+    selected: externalSelected,
+    onSelect,
+    autoSelectFirst = false,
+    initialExpanded = false,
+  } = props;
 
-  const [ownRobots, setOwnRobots] = useState<Robot.State[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(props.initialExpanded ?? false);
+  const [managedRobots, setManagedRobots] = useState<Robot.State[]>([]);
+  const [managedSelected, setManagedSelected] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(initialExpanded);
 
   useEffect(() => {
     if (externalRobots) return;
-    return robotClient.subscribeRobotStates(setOwnRobots);
+    return robotClient.subscribeRobotStates(setManagedRobots);
   }, [robotClient, externalRobots]);
 
-  const robots = externalRobots ?? ownRobots;
+  const robots = externalRobots ?? managedRobots;
 
   useEffect(() => {
     if (!autoSelectFirst || robots.length === 0) return;
-    setSelected((prev) => prev ?? robots[0].robotId);
+    setManagedSelected((prev) => prev ?? robots[0].robotId);
   }, [autoSelectFirst, robots]);
 
   const robotIndexMap = useMemo(
@@ -40,8 +45,9 @@ export function useRobotPanel(props: UseRobotPanelProps) {
     [robots],
   );
 
-  const selectedId = props.selected !== undefined ? props.selected : selected;
-  const setSelectedId = props.onSelect ?? setSelected;
+  const selectedId =
+    externalSelected !== undefined ? externalSelected : managedSelected;
+  const setSelectedId = onSelect ?? setManagedSelected;
 
   return {
     robotClient,
