@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { Robot } from '@rmf2-ui/data';
+import type { Robot } from '@rmf2-ui/data';
 
 export interface UseRobotPanelProps {
-  robotClient?: Robot.IClient;
+  robotClient: Robot.IClient;
   /**
    * Robot states supplied by an outer provider (e.g. SceneViewer2D). When
    * omitted the panel subscribes to `robotClient` itself so it works standalone.
@@ -14,10 +14,8 @@ export interface UseRobotPanelProps {
   autoSelectFirst?: boolean;
 }
 
-const DEFAULT_ROBOT_CLIENT: Robot.IClient = new Robot.MockClient();
-
-export function useRobotPanel(props: UseRobotPanelProps = {}) {
-  const robotClient = props.robotClient ?? DEFAULT_ROBOT_CLIENT;
+export function useRobotPanel(props: UseRobotPanelProps) {
+  const robotClient = props.robotClient;
   const externalRobots = props.robots;
   const autoSelectFirst = props.autoSelectFirst ?? false;
 

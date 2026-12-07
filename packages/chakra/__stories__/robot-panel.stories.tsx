@@ -2,9 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { Robot } from '@rmf2-ui/data';
 import { RobotPanel } from '../src/components/robot-panel';
 
-const mockClient = new Robot.MockClient();
-
-const mockRobots: Robot.State[] = [
+const DUMMY_ROBOTS: Robot.State[] = [
   {
     robotId: 'AMR-001',
     connection: 'ONLINE',
@@ -14,6 +12,9 @@ const mockRobots: Robot.State[] = [
     theta: 0.5,
     lastNodeId: 'node-12',
     operatingMode: 'AUTOMATIC',
+    actionStates: [],
+    nodeStates: [],
+    edgeStates: [],
   },
   {
     robotId: 'AMR-002',
@@ -24,6 +25,9 @@ const mockRobots: Robot.State[] = [
     theta: -1.2,
     lastNodeId: 'node-07',
     operatingMode: 'AUTOMATIC',
+    actionStates: [],
+    nodeStates: [],
+    edgeStates: [],
   },
   {
     robotId: 'AMR-003',
@@ -34,6 +38,9 @@ const mockRobots: Robot.State[] = [
     theta: 0,
     lastNodeId: null,
     operatingMode: null,
+    actionStates: [],
+    nodeStates: [],
+    edgeStates: [],
   },
 ];
 
@@ -49,49 +56,57 @@ export default meta;
 type Story = StoryObj;
 
 export const Default: Story = {
-  render: () => (
-    <div style={{ width: 320, padding: 16 }}>
-      <RobotPanel.Root robots={mockRobots} robotClient={mockClient}>
-        <RobotPanel.InfoList />
-        <RobotPanel.SelectedCard />
-      </RobotPanel.Root>
-    </div>
-  ),
+  render: () => {
+    const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
+    return (
+      <div style={{ width: 320, padding: 16 }}>
+        <RobotPanel.Root robotClient={mockRobotClient}>
+          <RobotPanel.InfoList />
+          <RobotPanel.SelectedCard />
+        </RobotPanel.Root>
+      </div>
+    );
+  },
 };
 
 export const WithSelection: Story = {
-  render: () => (
-    <div style={{ width: 320, padding: 16 }}>
-      <RobotPanel.Root
-        robots={mockRobots}
-        robotClient={mockClient}
-        autoSelectFirst
-      >
-        <RobotPanel.InfoList />
-        <RobotPanel.SelectedCard />
-      </RobotPanel.Root>
-    </div>
-  ),
+  render: () => {
+    const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
+    return (
+      <div style={{ width: 320, padding: 16 }}>
+        <RobotPanel.Root robotClient={mockRobotClient} autoSelectFirst>
+          <RobotPanel.InfoList />
+          <RobotPanel.SelectedCard />
+        </RobotPanel.Root>
+      </div>
+    );
+  },
 };
 
 /** List only — no selected-card detail. */
 export const ListOnly: Story = {
-  render: () => (
-    <div style={{ width: 320, padding: 16 }}>
-      <RobotPanel.Root robots={mockRobots} robotClient={mockClient}>
-        <RobotPanel.InfoList />
-      </RobotPanel.Root>
-    </div>
-  ),
+  render: () => {
+    const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
+    return (
+      <div style={{ width: 320, padding: 16 }}>
+        <RobotPanel.Root robotClient={mockRobotClient}>
+          <RobotPanel.InfoList />
+        </RobotPanel.Root>
+      </div>
+    );
+  },
 };
 
 export const Empty: Story = {
-  render: () => (
-    <div style={{ width: 320, padding: 16 }}>
-      <RobotPanel.Root robots={[]} robotClient={mockClient}>
-        <RobotPanel.InfoList />
-        <RobotPanel.SelectedCard />
-      </RobotPanel.Root>
-    </div>
-  ),
+  render: () => {
+    const emptyRobotClient = new Robot.MockClient([]);
+    return (
+      <div style={{ width: 320, padding: 16 }}>
+        <RobotPanel.Root robotClient={emptyRobotClient}>
+          <RobotPanel.InfoList />
+          <RobotPanel.SelectedCard />
+        </RobotPanel.Root>
+      </div>
+    );
+  },
 };

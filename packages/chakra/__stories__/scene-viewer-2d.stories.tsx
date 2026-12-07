@@ -121,11 +121,14 @@ function StandaloneRobotPanelDemo() {
       theta: 0.5,
       lastNodeId: 'node-12',
       operatingMode: 'AUTOMATIC',
+      actionStates: [],
+      nodeStates: [],
+      edgeStates: [],
     },
   ];
   return (
     <div style={{ width: 320, padding: 16 }}>
-      <RobotPanel.Root robots={mockRobots} robotClient={new Robot.MockClient()}>
+      <RobotPanel.Root robotClient={new Robot.MockClient(mockRobots)}>
         <RobotPanel.InfoList />
         <RobotPanel.SelectedCard />
       </RobotPanel.Root>
