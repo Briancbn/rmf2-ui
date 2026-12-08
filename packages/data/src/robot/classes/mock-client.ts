@@ -246,8 +246,9 @@ export class MockRobotClient implements IRobotClient {
     );
   }
 
-  getRobotColor(_robotId: string, index: number): string {
-    return MOCK_COLORS[index % MOCK_COLORS.length];
+  getRobotColor(robotId: string): string {
+    const index = this._robots.findIndex((r) => r.robotId === robotId);
+    return MOCK_COLORS[Math.max(0, index) % MOCK_COLORS.length];
   }
 
   getRobotImage(_robotId: string): string | null {

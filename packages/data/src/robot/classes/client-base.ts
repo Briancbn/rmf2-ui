@@ -125,8 +125,8 @@ export interface IRobotClient {
     blockingType?: string,
     params?: Array<{ key: string; value: string | number | boolean }>,
   ): Promise<InstantActionResult>;
-  /** Deterministic display color for a robot. `index` is the robot's position in the list as a palette fallback. */
-  getRobotColor(robotId: string, index: number): string;
+  /** Deterministic display color for a robot, derived from its `robotId`. */
+  getRobotColor(robotId: string): string;
   /** Optional image URL for a robot's avatar, or null if none. */
   getRobotImage(robotId: string): string | null;
 }

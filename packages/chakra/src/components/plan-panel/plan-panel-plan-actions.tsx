@@ -205,12 +205,8 @@ export function PlanPanelPlanActions() {
         {syncedRows.map((row, i) => {
           const isArmed =
             planModeActive && goalInfo.armedRobotId === row.robotId;
-          const robotIdx = robots.findIndex((r) => r.robotId === row.robotId);
           const color = row.robotId
-            ? robotClient.getRobotColor(
-                row.robotId,
-                robotIdx >= 0 ? robotIdx : i,
-              )
+            ? robotClient.getRobotColor(row.robotId)
             : null;
 
           return (

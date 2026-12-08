@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import type { Robot } from '@rmf2-ui/data';
 
 export interface UseRobotPanelProps {
@@ -40,11 +40,6 @@ export function useRobotPanel(props: UseRobotPanelProps) {
     setManagedSelected((prev) => prev ?? robots[0].robotId);
   }, [autoSelectFirst, robots]);
 
-  const robotIndexMap = useMemo(
-    () => new Map(robots.map((r, i) => [r.robotId, i])),
-    [robots],
-  );
-
   const selectedId =
     externalSelected !== undefined ? externalSelected : managedSelected;
   const setSelectedId = onSelect ?? setManagedSelected;
@@ -52,7 +47,6 @@ export function useRobotPanel(props: UseRobotPanelProps) {
   return {
     robotClient,
     robots,
-    robotIndexMap,
     selectedId,
     setSelectedId,
     expanded,
@@ -76,22 +70,9 @@ const useRobotPanelContext = () => {
 };
 
 export function useRobotPanelInfoList() {
-  const {
-    robots,
-    robotIndexMap,
-    robotClient,
-    selectedId,
-    setSelectedId,
-    expanded,
-  } = useRobotPanelContext();
-  return {
-    robots,
-    robotIndexMap,
-    robotClient,
-    selectedId,
-    setSelectedId,
-    expanded,
-  };
+  const { robots, robotClient, selectedId, setSelectedId, expanded } =
+    useRobotPanelContext();
+  return { robots, robotClient, selectedId, setSelectedId, expanded };
 }
 
 export function useRobotPanelSelectedCard() {

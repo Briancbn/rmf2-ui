@@ -387,14 +387,8 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
             ([, g]) => g === node.nodeId,
           );
           const ownerRobotId = ownerEntry?.[0] ?? null;
-          const ownerIdx = ownerRobotId
-            ? robots.findIndex((r) => r.robotId === ownerRobotId)
-            : -1;
           const goalColor = ownerRobotId
-            ? robotClient.getRobotColor(
-                ownerRobotId,
-                ownerIdx >= 0 ? ownerIdx : 0,
-              )
+            ? robotClient.getRobotColor(ownerRobotId)
             : null;
           const isArmedGoal =
             goalInfo.armedRobotId != null &&
@@ -453,9 +447,9 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
         })}
 
         {currentLayoutId != null &&
-          robots.map((robot, i) => {
+          robots.map((robot) => {
             if (robot.nodeStates.length === 0) return null;
-            const ORDER_COLOR = robotClient.getRobotColor(robot.robotId, i);
+            const ORDER_COLOR = robotClient.getRobotColor(robot.robotId);
             const sorted = [...robot.nodeStates].sort(
               (a, b) => a.sequenceId - b.sequenceId,
             );
@@ -528,9 +522,9 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
           })}
 
         {currentLayoutId != null &&
-          robots.map((robot, i) => {
+          robots.map((robot) => {
             if (robot.x == null || robot.y == null) return null;
-            const color = robotClient.getRobotColor(robot.robotId, i);
+            const color = robotClient.getRobotColor(robot.robotId);
             const isSelected = robot.robotId === selectedRobotId;
             const headingDeg = -((robot.theta ?? 0) * 180) / Math.PI;
             return (
@@ -586,11 +580,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
           Object.entries(plansByRobotRef.current.byRobot).map(
             ([robotId, waypoints]) => {
               if (waypoints.length === 0) return null;
-              const robotIdx = robots.findIndex((r) => r.robotId === robotId);
-              const PLAN_COLOR = robotClient.getRobotColor(
-                robotId,
-                robotIdx >= 0 ? robotIdx : 0,
-              );
+              const PLAN_COLOR = robotClient.getRobotColor(robotId);
               const clampedStep = Math.min(planStep, waypoints.length - 1);
               const nodePos = (wp: (typeof waypoints)[number]) => {
                 const n = nodeById.get(wp.name);

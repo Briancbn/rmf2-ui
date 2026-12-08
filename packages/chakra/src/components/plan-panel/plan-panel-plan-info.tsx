@@ -23,12 +23,12 @@ export function PlanPanelPlanInfo() {
   return (
     <Flex direction="column" flex="1" minH={0} gap={0}>
       <Stack gap={0} flex="1" overflowY="auto">
-        {robotIds.map((robotId, robotIdx) => {
+        {robotIds.map((robotId) => {
           const waypoints = byRobot[robotId] ?? [];
           const isSelected = robotId === selected;
           const step = Math.min(planStep, waypoints.length - 1);
           const currentWp = waypoints[step];
-          const color = robotClient.getRobotColor(robotId, robotIdx);
+          const color = robotClient.getRobotColor(robotId);
 
           return (
             <Flex

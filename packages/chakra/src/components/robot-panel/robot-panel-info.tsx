@@ -1,4 +1,4 @@
-import { Box, Flex, Text } from '@chakra-ui/react';
+import { Box, Flex, Text, useSlotRecipe } from '@chakra-ui/react';
 import type { Robot } from '@rmf2-ui/data';
 import { RobotPanelBattery } from './robot-panel-battery';
 import { RobotPanelModeBadge } from './robot-panel-mode-badge';
@@ -7,30 +7,29 @@ import { useRobotPanelInfo } from './use-robot-panel';
 
 export interface RobotPanelInfoProps {
   robot: Robot.State;
-  index: number;
   selected?: boolean;
   onSelect?: () => void;
 }
 
 export function RobotPanelInfo({
   robot,
-  index,
   selected = false,
   onSelect,
 }: RobotPanelInfoProps) {
   const { robotClient } = useRobotPanelInfo();
+  const recipe = useSlotRecipe({ key: 'robotPanel' });
+  const styles = recipe();
   return (
     <Flex
+      css={styles.info}
+      aria-selected={selected}
       px="8px"
       py="6px"
       gap="8px"
       alignItems="center"
       cursor="pointer"
       borderRadius="md"
-      bg={selected ? 'bg.subtle' : 'transparent'}
       borderWidth="1px"
-      borderColor={selected ? 'border' : 'transparent'}
-      _hover={{ bg: 'bg.subtle' }}
       onClick={onSelect}
       minH="40px"
     >
@@ -38,8 +37,7 @@ export function RobotPanelInfo({
         w="10px"
         h="10px"
         borderRadius="full"
-        bg={robotClient.getRobotColor(robot.robotId, index)}
-        flexShrink={0}
+        bg={robotClient.getRobotColor(robot.robotId)}
       />
       <Text fontSize="sm" fontWeight={600} flex="1" minW={0} truncate>
         {robot.robotId}
