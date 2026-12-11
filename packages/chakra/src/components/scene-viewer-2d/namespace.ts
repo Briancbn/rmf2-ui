@@ -26,6 +26,19 @@ export type { SceneViewer2DRobotPanelProps as RobotPanelProps } from './scene-vi
 export { SceneViewer2DPlanPanel as PlanPanel } from './scene-viewer-2d-plan-panel';
 export type { SceneViewer2DPlanPanelProps as PlanPanelProps } from './scene-viewer-2d-plan-panel';
 
+export {
+  SceneViewer2DTabsRoot as TabsRoot,
+  SceneViewer2DTabsControl as TabsControl,
+  SceneViewer2DTabsContentRobot as TabsContentRobot,
+  SceneViewer2DTabsContentPlan as TabsContentPlan,
+} from './scene-viewer-2d-tabs';
+export type {
+  SceneViewer2DTabsRootProps as TabsRootProps,
+  SceneViewer2DTabsControlProps as TabsControlProps,
+  SceneViewer2DTabsContentRobotProps as TabsContentRobotProps,
+  SceneViewer2DTabsContentPlanProps as TabsContentPlanProps,
+} from './scene-viewer-2d-tabs';
+
 export type {
   UseSceneViewer2DProps,
   UseSceneViewer2DReturn,

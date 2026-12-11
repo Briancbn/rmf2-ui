@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { SiteMap, Plan, Robot } from '@rmf2-ui/data';
 import { SceneViewer2D } from '../src/components/scene-viewer-2d';
-import { SceneInfo } from '../src/components/scene-viewer-2d/scene-info';
 import { RobotPanel } from '../src/components/robot-panel';
 import { PlanPanel } from '../src/components/plan-panel';
 
@@ -28,7 +27,7 @@ export const Default: Story = {
   ),
 };
 
-export const WithSceneInfo: Story = {
+export const WithTabs: Story = {
   render: () => (
     <SceneViewer2D.Root planClient={new Plan.MockClient()}>
       <SceneViewer2D.ViewportPositioner>
@@ -37,21 +36,22 @@ export const WithSceneInfo: Story = {
         <SceneViewer2D.Controls />
         <SceneViewer2D.AxisDisplay />
       </SceneViewer2D.ViewportPositioner>
-      <SceneInfo.Root>
-        <SceneInfo.RobotContent>
+      <SceneViewer2D.TabsRoot>
+        <SceneViewer2D.TabsControl />
+        <SceneViewer2D.TabsContentRobot>
           <SceneViewer2D.RobotPanel>
             <RobotPanel.InfoList />
             <RobotPanel.DefaultCard />
           </SceneViewer2D.RobotPanel>
-        </SceneInfo.RobotContent>
-        <SceneInfo.PlanContent>
+        </SceneViewer2D.TabsContentRobot>
+        <SceneViewer2D.TabsContentPlan>
           <SceneViewer2D.PlanPanel>
             <PlanPanel.PlanActions />
             <PlanPanel.Scrubber />
             <PlanPanel.PlanInfo />
           </SceneViewer2D.PlanPanel>
-        </SceneInfo.PlanContent>
-      </SceneInfo.Root>
+        </SceneViewer2D.TabsContentPlan>
+      </SceneViewer2D.TabsRoot>
     </SceneViewer2D.Root>
   ),
 };
@@ -97,14 +97,17 @@ export const CustomGrid: Story = {
         <SceneViewer2D.Viewport />
         <SceneViewer2D.Controls />
       </SceneViewer2D.ViewportPositioner>
-      <SceneInfo.Root>
-        <SceneInfo.RobotContent>
+      <SceneViewer2D.TabsRoot>
+        <SceneViewer2D.TabsControl
+          tabsLayout={[{ value: 'robots', description: 'Robots' }]}
+        />
+        <SceneViewer2D.TabsContentRobot>
           <SceneViewer2D.RobotPanel>
             <RobotPanel.InfoList />
             <RobotPanel.DefaultCard />
           </SceneViewer2D.RobotPanel>
-        </SceneInfo.RobotContent>
-      </SceneInfo.Root>
+        </SceneViewer2D.TabsContentRobot>
+      </SceneViewer2D.TabsRoot>
     </SceneViewer2D.Root>
   ),
 };

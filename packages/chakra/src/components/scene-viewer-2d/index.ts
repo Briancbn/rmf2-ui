@@ -33,6 +33,17 @@ export type {
   LoadMessage,
 } from './use-scene-viewer-2d';
 
-export * from './scene-info';
+export {
+  SceneViewer2DTabsRoot,
+  SceneViewer2DTabsControl,
+  SceneViewer2DTabsContentRobot,
+  SceneViewer2DTabsContentPlan,
+} from './scene-viewer-2d-tabs';
+export type {
+  SceneViewer2DTabsRootProps,
+  SceneViewer2DTabsControlProps,
+  SceneViewer2DTabsContentRobotProps,
+  SceneViewer2DTabsContentPlanProps,
+} from './scene-viewer-2d-tabs';
 
 export * as SceneViewer2D from './namespace';
