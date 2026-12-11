@@ -1,12 +1,105 @@
 import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
-import { Button, HStack, Stack, Text } from '@chakra-ui/react';
-import { LuEye, LuSend, LuTrash2 } from 'react-icons/lu';
+import { Badge, Button, HStack, Stack, Text } from '@chakra-ui/react';
+import { LuEye, LuRotateCcw, LuSend, LuTrash2 } from 'react-icons/lu';
 import {
   DebugConfirmButton,
   DEFAULT_DEBUG_WARN_KEY,
+  clearDebugWarn,
   writeDebugWarn,
 } from '../src/components/debug-confirm-button';
+
+const CLEAR_PLAN_KEY = 'rmf2.debug.showWarning.clearPlan';
+
+/** Keys the stories use, shown even before anything is written to them. */
+const KNOWN_KEYS = [DEFAULT_DEBUG_WARN_KEY, CLEAR_PLAN_KEY];
+const KEY_PREFIX = 'rmf2.debug.';
+
+/** Known keys plus anything else under the prefix, e.g. a key typed in a control. */
+function listWarnKeys(): string[] {
+  const keys = new Set(KNOWN_KEYS);
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(KEY_PREFIX)) keys.add(key);
+    }
+  } catch {
+    /* ignore */
+  }
+  return [...keys].sort();
+}
+
+/**
+ * Shows what each warn key currently holds and clears it again. Polls, because
+ * the button writes to `localStorage` without telling anyone.
+ */
+function WarnKeyInspector() {
+  const [entries, setEntries] = React.useState<[string, string | null][]>([]);
+
+  React.useEffect(() => {
+    const read = () => {
+      try {
+        setEntries(listWarnKeys().map((k) => [k, localStorage.getItem(k)]));
+      } catch {
+        setEntries([]);
+      }
+    };
+    read();
+    const id = setInterval(read, 300);
+    return () => clearInterval(id);
+  }, []);
+
+  const stored = entries.filter(([, value]) => value != null);
+
+  return (
+    <Stack
+      gap="8px"
+      p="12px"
+      borderWidth="1px"
+      borderColor="border"
+      borderRadius="md"
+      maxW="520px"
+    >
+      <HStack justify="space-between">
+        <Text fontSize="xs" fontWeight="bold" textTransform="uppercase">
+          localStorage
+        </Text>
+        <Button
+          size="2xs"
+          variant="subtle"
+          disabled={stored.length === 0}
+          onClick={() => stored.forEach(([key]) => clearDebugWarn(key))}
+        >
+          <LuRotateCcw />
+          Clear all
+        </Button>
+      </HStack>
+
+      {entries.map(([key, value]) => (
+        <HStack key={key} gap="8px">
+          <Text fontSize="2xs" fontFamily="mono" flex="1" minW={0} truncate>
+            {key}
+          </Text>
+          <Badge
+            size="sm"
+            variant="subtle"
+            colorPalette={value == null ? 'green' : 'orange'}
+          >
+            {value == null ? 'unset — warns' : `${value} — dismissed`}
+          </Badge>
+          <Button
+            size="2xs"
+            variant="ghost"
+            disabled={value == null}
+            onClick={() => clearDebugWarn(key)}
+          >
+            Clear
+          </Button>
+        </HStack>
+      ))}
+    </Stack>
+  );
+}
 
 const meta = {
   title: 'RMF2-UI/DebugConfirmButton',
@@ -29,6 +122,18 @@ const meta = {
     },
     onConfirm: { action: 'confirmed' },
   },
+  /**
+   * Every story carries the inspector below it, so a dismissed warning is
+   * visible and can be cleared without reaching for devtools.
+   */
+  decorators: [
+    (Story: React.ComponentType) => (
+      <Stack gap="16px" align="start">
+        <Story />
+        <WarnKeyInspector />
+      </Stack>
+    ),
+  ],
 } satisfies Meta<typeof DebugConfirmButton>;
 
 export default meta;
@@ -71,7 +176,7 @@ export const SeparateWarnKeys: Story = {
         title="Clear the whole plan?"
         description="Every pending goal is dropped. This cannot be undone."
         colorPalette="red"
-        warnKey="rmf2.debug.showWarning.clearPlan"
+        warnKey={CLEAR_PLAN_KEY}
       >
         <LuTrash2 />
         Clear
@@ -81,31 +186,19 @@ export const SeparateWarnKeys: Story = {
 };
 
 /**
- * Once a warning is dismissed the action runs on the first click. Use the
- * buttons below to set and clear the stored preference, then try the action.
+ * Once a warning is dismissed the action runs on the first click. Dismiss it
+ * from here, try the action, then clear the key in the inspector below.
  */
 export const DismissedWarning: Story = {
   render: (args) => (
     <Stack gap="12px" align="start">
-      <HStack gap="8px">
-        <Button
-          size="xs"
-          variant="subtle"
-          onClick={() => writeDebugWarn(false)}
-        >
-          Dismiss the warning
-        </Button>
-        <Button size="xs" variant="subtle" onClick={() => writeDebugWarn(true)}>
-          Restore the warning
-        </Button>
-      </HStack>
+      <Button size="xs" variant="subtle" onClick={() => writeDebugWarn(false)}>
+        Dismiss the default key
+      </Button>
       <DebugConfirmButton {...args}>
         <LuSend />
         Submit
       </DebugConfirmButton>
-      <Text fontSize="xs" color="fg.muted" fontFamily="mono">
-        {DEFAULT_DEBUG_WARN_KEY}
-      </Text>
     </Stack>
   ),
 };

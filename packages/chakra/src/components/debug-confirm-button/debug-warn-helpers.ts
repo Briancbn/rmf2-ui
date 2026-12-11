@@ -25,3 +25,12 @@ export function writeDebugWarn(
     /* ignore */
   }
 }
+
+/** Forget the preference for `key`, so the confirmation is shown again. */
+export function clearDebugWarn(key: string = DEFAULT_DEBUG_WARN_KEY) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}

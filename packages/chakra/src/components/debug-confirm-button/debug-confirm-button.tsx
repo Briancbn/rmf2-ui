@@ -15,6 +15,8 @@ import {
   writeDebugWarn,
 } from './debug-warn-helpers';
 
+const DEFAULT_WARNING = 'This might disrupt normal operation!';
+
 export interface DebugConfirmButtonProps extends Omit<ButtonProps, 'onClick'> {
   /** Heading of the confirmation popover. */
   title: string;
@@ -22,6 +24,11 @@ export interface DebugConfirmButtonProps extends Omit<ButtonProps, 'onClick'> {
   description: ReactNode;
   /** Run once the action is confirmed, or straight away once dismissed. */
   onConfirm: () => void;
+  /**
+   * Line shown under the description, styled by the recipe's `warning` slot.
+   * Pass `null` to leave it out.
+   */
+  warning?: ReactNode;
   /**
    * `localStorage` key holding this button's "don't warn again" preference.
    * Share one key between buttons to dismiss them together, or give a button
@@ -36,13 +43,16 @@ export interface DebugConfirmButtonProps extends Omit<ButtonProps, 'onClick'> {
  * `warnKey`; after that the action runs on the first click.
  *
  * Takes Chakra's `Button` props except `onClick`, which the confirmation owns.
+ *
+ * The popover's own styles are hardcoded for now, theming to come later.
  */
 export function DebugConfirmButton({
   title,
   description,
   onConfirm,
+  warning = DEFAULT_WARNING,
   warnKey = DEFAULT_DEBUG_WARN_KEY,
-  ...buttonProps
+  ...rest
 }: DebugConfirmButtonProps) {
   const [open, setOpen] = useState(false);
   const [dontWarn, setDontWarn] = useState(false);
@@ -65,7 +75,7 @@ export function DebugConfirmButton({
   return (
     <Popover.Root open={open} onOpenChange={(e) => setOpen(e.open)}>
       <Popover.Anchor asChild>
-        <Button {...buttonProps} onClick={handleClick} />
+        <Button onClick={handleClick} {...rest} />
       </Popover.Anchor>
       <Popover.Positioner>
         <Popover.Content maxW="260px">
@@ -78,9 +88,11 @@ export function DebugConfirmButton({
               <Text fontSize="xs" color="fg.muted">
                 {description}
               </Text>
-              <Text fontSize="xs" color="fg.warning">
-                This might disrupt normal operation!
-              </Text>
+              {warning && (
+                <Text fontSize="xs" color="fg.warning">
+                  {warning}
+                </Text>
+              )}
               <Checkbox.Root
                 size="sm"
                 checked={dontWarn}
@@ -100,7 +112,7 @@ export function DebugConfirmButton({
                 >
                   Cancel
                 </Button>
-                <Button size="xs" colorPalette="teal" onClick={handleConfirm}>
+                <Button size="xs" variant="brand" onClick={handleConfirm}>
                   Confirm
                 </Button>
               </HStack>

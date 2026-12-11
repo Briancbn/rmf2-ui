@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import {
   DebugConfirmButton,
   DEFAULT_DEBUG_WARN_KEY,
+  clearDebugWarn,
   readDebugWarn,
   writeDebugWarn,
 } from '@/components/debug-confirm-button';
@@ -40,6 +41,20 @@ describe('debug warn preference', () => {
     writeDebugWarn(false);
     expect(localStorage.getItem(DEFAULT_DEBUG_WARN_KEY)).toBe('false');
     expect(readDebugWarn()).toBe(false);
+  });
+
+  it('clears a key back to warning', () => {
+    writeDebugWarn(false);
+    writeDebugWarn(false, OTHER_KEY);
+
+    clearDebugWarn();
+    expect(localStorage.getItem(DEFAULT_DEBUG_WARN_KEY)).toBeNull();
+    expect(readDebugWarn()).toBe(true);
+    // Clearing one key leaves the others alone.
+    expect(readDebugWarn(OTHER_KEY)).toBe(false);
+
+    clearDebugWarn(OTHER_KEY);
+    expect(readDebugWarn(OTHER_KEY)).toBe(true);
   });
 
   it('keeps keys independent', () => {
@@ -115,5 +130,39 @@ describe('DebugConfirmButton', () => {
     await userEvent.click(button);
     expect(await screen.findByText('Submit plan task?')).toBeVisible();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('warning text', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('shows a default warning', async () => {
+    const { button } = renderButton();
+    await userEvent.click(button);
+    expect(
+      await screen.findByText('This might disrupt normal operation!'),
+    ).toBeVisible();
+  });
+
+  it('takes a custom warning', async () => {
+    const { button } = renderButton({
+      warning: 'The fleet is live right now.',
+    });
+    await userEvent.click(button);
+    expect(
+      await screen.findByText('The fleet is live right now.'),
+    ).toBeVisible();
+    expect(
+      screen.queryByText('This might disrupt normal operation!'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('leaves the warning out when null', async () => {
+    const { button } = renderButton({ warning: null });
+    await userEvent.click(button);
+    expect(await screen.findByText('Submit plan task?')).toBeVisible();
+    expect(
+      screen.queryByText('This might disrupt normal operation!'),
+    ).not.toBeInTheDocument();
   });
 });
