@@ -9,44 +9,46 @@ import {
   Text,
 } from '@chakra-ui/react';
 import type { ButtonProps } from '@chakra-ui/react';
+import {
+  DEFAULT_DEBUG_WARN_KEY,
+  readDebugWarn,
+  writeDebugWarn,
+} from './debug-warn-helpers';
 
-const DEBUG_WARN_KEY = 'rmf2.debug.showWarning';
-
-function readDebugWarn(): boolean {
-  try {
-    return localStorage.getItem(DEBUG_WARN_KEY) !== 'false';
-  } catch {
-    return true;
-  }
-}
-
-function writeDebugWarn(value: boolean) {
-  try {
-    localStorage.setItem(DEBUG_WARN_KEY, String(value));
-  } catch {
-    /* ignore */
-  }
-}
-
-export interface RobotPanelDebugConfirmButtonProps extends ButtonProps {
+export interface DebugConfirmButtonProps extends Omit<ButtonProps, 'onClick'> {
+  /** Heading of the confirmation popover. */
   title: string;
+  /** Body of the confirmation popover. */
   description: ReactNode;
+  /** Run once the action is confirmed, or straight away once dismissed. */
   onConfirm: () => void;
+  /**
+   * `localStorage` key holding this button's "don't warn again" preference.
+   * Share one key between buttons to dismiss them together, or give a button
+   * its own to keep its warning independent.
+   */
+  warnKey?: string;
 }
 
-export function RobotPanelDebugConfirmButton({
+/**
+ * Button that asks for confirmation before running a disruptive debug action.
+ * The confirmation can be dismissed for good, which is remembered under
+ * `warnKey`; after that the action runs on the first click.
+ *
+ * Takes Chakra's `Button` props except `onClick`, which the confirmation owns.
+ */
+export function DebugConfirmButton({
   title,
   description,
   onConfirm,
-  onClick: _onClick,
-  colorPalette,
+  warnKey = DEFAULT_DEBUG_WARN_KEY,
   ...buttonProps
-}: RobotPanelDebugConfirmButtonProps) {
+}: DebugConfirmButtonProps) {
   const [open, setOpen] = useState(false);
   const [dontWarn, setDontWarn] = useState(false);
 
   const handleClick = () => {
-    if (!readDebugWarn()) {
+    if (!readDebugWarn(warnKey)) {
       onConfirm();
     } else {
       setDontWarn(false);
@@ -55,7 +57,7 @@ export function RobotPanelDebugConfirmButton({
   };
 
   const handleConfirm = () => {
-    if (dontWarn) writeDebugWarn(false);
+    if (dontWarn) writeDebugWarn(false, warnKey);
     setOpen(false);
     onConfirm();
   };
@@ -63,11 +65,7 @@ export function RobotPanelDebugConfirmButton({
   return (
     <Popover.Root open={open} onOpenChange={(e) => setOpen(e.open)}>
       <Popover.Anchor asChild>
-        <Button
-          {...buttonProps}
-          colorPalette={colorPalette}
-          onClick={handleClick}
-        />
+        <Button {...buttonProps} onClick={handleClick} />
       </Popover.Anchor>
       <Popover.Positioner>
         <Popover.Content maxW="260px">

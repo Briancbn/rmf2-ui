@@ -11,7 +11,7 @@ import {
 } from '@chakra-ui/react';
 import { LuCrosshair, LuEye, LuPlus, LuSend, LuX } from 'react-icons/lu';
 import type { Plan } from '@rmf2-ui/data';
-import { RobotPanelDebugConfirmButton } from '../robot-panel/robot-panel-debug-confirm-button';
+import { DebugConfirmButton } from '../debug-confirm-button';
 import type { PlanData } from './use-plan-panel';
 import { usePlanPanelPlanActions } from './use-plan-panel';
 
@@ -265,7 +265,7 @@ export function PlanPanelPlanActions() {
       </Stack>
 
       <HStack gap={2}>
-        <RobotPanelDebugConfirmButton
+        <DebugConfirmButton
           title="Preview plan?"
           description="Run a dry-run (or plan-only) to preview waypoints without dispatching to the robot."
           onConfirm={() => void doPreview()}
@@ -278,9 +278,9 @@ export function PlanPanelPlanActions() {
         >
           <LuEye />
           Preview
-        </RobotPanelDebugConfirmButton>
+        </DebugConfirmButton>
 
-        <RobotPanelDebugConfirmButton
+        <DebugConfirmButton
           title="Submit plan task?"
           description={
             <>
@@ -301,7 +301,7 @@ export function PlanPanelPlanActions() {
         >
           <LuSend />
           Submit
-        </RobotPanelDebugConfirmButton>
+        </DebugConfirmButton>
       </HStack>
 
       {result && (

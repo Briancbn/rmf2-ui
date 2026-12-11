@@ -1,6 +1,7 @@
 export * from './banner';
 export * from './battery-badge';
 export * from './card';
+export * from './debug-confirm-button';
 export * from './icons';
 export * from './navbar';
 export * from './pending';

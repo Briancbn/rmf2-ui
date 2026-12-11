@@ -19,9 +19,6 @@ export type { RobotPanelConnectionBadgeProps as ConnectionBadgeProps } from './r
 export { RobotPanelInstantActions as InstantActions } from './robot-panel-instant-actions';
 export type { RobotPanelInstantActionsProps as InstantActionsProps } from './robot-panel-instant-actions';
 
-export { RobotPanelDebugConfirmButton as DebugConfirmButton } from './robot-panel-debug-confirm-button';
-export type { RobotPanelDebugConfirmButtonProps as DebugConfirmButtonProps } from './robot-panel-debug-confirm-button';
-
 export { useRobotPanel } from './use-robot-panel';
 export type {
   UseRobotPanelProps,

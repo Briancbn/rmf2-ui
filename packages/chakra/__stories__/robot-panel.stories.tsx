@@ -228,11 +228,30 @@ export const CardExpandDisabled: Story = {
 };
 
 /**
- * Standalone: no panel around it, no client. The card renders the state it is
- * handed and manages its own expanded state; the factsheet section needs a
- * `robotClient`, so it is absent here.
+ * Standalone with a client: no panel around the card, but a `robotClient` of
+ * its own, so it fetches the factsheet and offers the instant actions once
+ * expanded. It manages its own expanded state.
  */
-export const CardStandalone: Story = {
+export const CardStandaloneWithClient: Story = {
+  render: () => {
+    const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
+    return (
+      <Box w="360px">
+        <RobotPanel.Card
+          robot={DUMMY_ROBOTS[0]}
+          robotClient={mockRobotClient}
+        />
+      </Box>
+    );
+  },
+};
+
+/**
+ * Standalone with no client: the card renders only the state it is handed.
+ * Factsheet and instant actions need a `robotClient`, so both sections are
+ * absent — everything else behaves the same.
+ */
+export const CardStandaloneNoClient: Story = {
   render: () => (
     <Box w="360px">
       <RobotPanel.Card robot={DUMMY_ROBOTS[0]} />
