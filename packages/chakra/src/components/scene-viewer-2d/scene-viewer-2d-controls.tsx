@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Flex, Button, IconButton, Menu, Portal, Text } from '@chakra-ui/react';
-import { Tooltip } from '@/components/ui/tooltip';
+import {
+  Flex,
+  Button,
+  IconButton,
+  Menu,
+  Portal,
+  Text,
+  Tooltip,
+} from '@chakra-ui/react';
 import { LuPlus, LuMinus, LuChevronUp } from 'react-icons/lu';
 import { SceneViewer2DPanel } from './scene-viewer-2d-panel';
 import type { SceneViewer2DPanelProps } from './scene-viewer-2d-panel';
@@ -35,15 +42,22 @@ export function SceneViewer2DZoomControls({
 
   return (
     <Flex gap="10px" align="center">
-      <Tooltip content="Zoom out">
-        <IconButton
-          aria-label="Zoom out"
-          onClick={() => setTargetZoom(zoomDisplay / zoomStep)}
-          {...iconButtonProps}
-        >
-          <LuMinus />
-        </IconButton>
-      </Tooltip>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <IconButton
+            aria-label="Zoom out"
+            onClick={() => setTargetZoom(zoomDisplay / zoomStep)}
+            {...iconButtonProps}
+          >
+            <LuMinus />
+          </IconButton>
+        </Tooltip.Trigger>
+        <Portal>
+          <Tooltip.Positioner>
+            <Tooltip.Content>Zoom out</Tooltip.Content>
+          </Tooltip.Positioner>
+        </Portal>
+      </Tooltip.Root>
 
       <Menu.Root>
         <Menu.Trigger asChild>
@@ -75,15 +89,22 @@ export function SceneViewer2DZoomControls({
         </Portal>
       </Menu.Root>
 
-      <Tooltip content="Zoom in">
-        <IconButton
-          aria-label="Zoom in"
-          onClick={() => setTargetZoom(zoomDisplay * zoomStep)}
-          {...iconButtonProps}
-        >
-          <LuPlus />
-        </IconButton>
-      </Tooltip>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <IconButton
+            aria-label="Zoom in"
+            onClick={() => setTargetZoom(zoomDisplay * zoomStep)}
+            {...iconButtonProps}
+          >
+            <LuPlus />
+          </IconButton>
+        </Tooltip.Trigger>
+        <Portal>
+          <Tooltip.Positioner>
+            <Tooltip.Content>Zoom in</Tooltip.Content>
+          </Tooltip.Positioner>
+        </Portal>
+      </Tooltip.Root>
     </Flex>
   );
 }

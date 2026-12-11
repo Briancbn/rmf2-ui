@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, chakra } from '@chakra-ui/react';
-import { useColorModeValue } from '@/components/ui/color-mode';
 import type { SiteMap, Scene } from '@rmf2-ui/data';
 import { useSceneViewer2DViewport } from './use-scene-viewer-2d';
 import {
@@ -75,7 +74,6 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     goalInfo,
     pickNode,
   } = useSceneViewer2DViewport();
-  const imageFilter = useColorModeValue('none', 'invert(1)');
 
   const lifDataRef = useRef<SiteMap.LifData | null>(null);
   const [layoutIds, setLayoutIds] = useState<string[]>([]);
@@ -352,16 +350,19 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
         }}
       >
         {background?.type === 'image' && (
-          <image
-            href={background.imageUrl}
-            x={background.offset.x}
-            y={-background.offset.y}
-            width={background.scale}
-            height={background.scale}
-            transform={`rotate(${-background.rotation}, ${background.offset.x}, ${-background.offset.y})`}
-            preserveAspectRatio="none"
-            style={{ filter: imageFilter }}
-          />
+          // The filter sits on a wrapping group: `width`/`height` here are
+          // SVG user-space units, and Chakra would read them as size tokens.
+          <chakra.g filter={{ base: 'none', _dark: 'invert(1)' }}>
+            <image
+              href={background.imageUrl}
+              x={background.offset.x}
+              y={-background.offset.y}
+              width={background.scale}
+              height={background.scale}
+              transform={`rotate(${-background.rotation}, ${background.offset.x}, ${-background.offset.y})`}
+              preserveAspectRatio="none"
+            />
+          </chakra.g>
         )}
 
         {(layout?.edges ?? []).map((edge) => {
