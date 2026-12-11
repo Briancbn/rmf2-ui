@@ -1,4 +1,5 @@
 export * from './banner';
+export * from './battery-badge';
 export * from './card';
 export * from './icons';
 export * from './navbar';

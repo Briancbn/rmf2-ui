@@ -13,9 +13,6 @@ export type { RobotPanelCardProps as CardProps } from './robot-panel-card';
 export { RobotPanelInfo as Info } from './robot-panel-info';
 export type { RobotPanelInfoProps as InfoProps } from './robot-panel-info';
 
-export { RobotPanelBattery as Battery } from './robot-panel-battery';
-export type { RobotPanelBatteryProps as BatteryProps } from './robot-panel-battery';
-
 export { RobotPanelModeBadge as ModeBadge } from './robot-panel-mode-badge';
 export type { RobotPanelModeBadgeProps as ModeBadgeProps } from './robot-panel-mode-badge';
 

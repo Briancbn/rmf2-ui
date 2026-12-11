@@ -3,6 +3,7 @@ import { sidebarSlotRecipe } from './recipes/sidebar.recipe';
 import { pendingSlotRecipe } from './recipes/pending.recipe';
 import { navbarSlotRecipe } from './recipes/navbar.recipe';
 import { robotPanelSlotRecipe } from './recipes/robot-panel.recipe';
+import { batteryBadgeSlotRecipe } from './recipes/battery-badge.recipe';
 
 export const slotRecipes = {
   banner: bannerSlotRecipe,
@@ -10,4 +11,5 @@ export const slotRecipes = {
   pending: pendingSlotRecipe,
   navbar: navbarSlotRecipe,
   robotPanel: robotPanelSlotRecipe,
+  batteryBadge: batteryBadgeSlotRecipe,
 };

@@ -1,6 +1,6 @@
 import { Box, Flex, Text, useSlotRecipe } from '@chakra-ui/react';
 import type { Robot } from '@rmf2-ui/data';
-import { RobotPanelBattery } from './robot-panel-battery';
+import { BatteryBadge } from '../battery-badge';
 import { RobotPanelModeBadge } from './robot-panel-mode-badge';
 import { RobotPanelConnectionBadge } from './robot-panel-connection-badge';
 import { useRobotPanelInfo } from './use-robot-panel';
@@ -54,7 +54,7 @@ export function RobotPanelInfo({
         {robot.connection !== 'OFFLINE' && (
           <RobotPanelModeBadge mode={robot.operatingMode} />
         )}
-        <RobotPanelBattery percent={robot.batteryPercent} />
+        <BatteryBadge percent={robot.batteryPercent} />
       </Flex>
     </Flex>
   );

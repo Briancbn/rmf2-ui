@@ -138,8 +138,8 @@ export const Empty: Story = {
 
 /**
  * `alwaysVisible` keeps the list mounted while the selected card is expanded —
- * without it the list unmounts and the card takes over the panel. The list is
- * sized to its content and capped so the expanded card gets the rest.
+ * without it the list unmounts and the card takes over the panel. Both share the
+ * column evenly here, so the list stays on screen alongside the card.
  */
 export const AlwaysVisibleList: Story = {
   render: () => {

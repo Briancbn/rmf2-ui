@@ -8,7 +8,7 @@ import {
   Text,
 } from '@chakra-ui/react';
 import type { Robot } from '@rmf2-ui/data';
-import { RobotPanelBattery } from './robot-panel-battery';
+import { BatteryBadge } from '../battery-badge';
 import { RobotPanelModeBadge } from './robot-panel-mode-badge';
 import { RobotPanelConnectionBadge } from './robot-panel-connection-badge';
 import { RobotPanelInstantActions } from './robot-panel-instant-actions';
@@ -77,7 +77,7 @@ export function RobotPanelCard({ robot, expanded }: RobotPanelCardProps) {
           {robot.connection !== 'OFFLINE' && (
             <RobotPanelModeBadge mode={robot.operatingMode} />
           )}
-          <RobotPanelBattery percent={robot.batteryPercent} />
+          <BatteryBadge percent={robot.batteryPercent} />
         </HStack>
 
         <SimpleGrid columns={robot.lastNodeId ? 4 : 3} gap="8px">
