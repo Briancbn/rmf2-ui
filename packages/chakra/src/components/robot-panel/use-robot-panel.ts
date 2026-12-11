@@ -75,15 +75,58 @@ export function useRobotPanelInfoList() {
   return { robots, robotClient, selectedId, setSelectedId, expanded };
 }
 
-export function useRobotPanelSelectedCard() {
-  const { robots, selectedId, expanded, setExpanded } = useRobotPanelContext();
-  const robot = robots.find((r) => r.robotId === selectedId) ?? null;
-  return { robot, expanded, setExpanded };
+export interface UseRobotPanelCardProps {
+  /** Robot to show. Falls back to the panel's selected robot. */
+  robot?: Robot.State;
+  /** Client for the factsheet and instant actions. Falls back to the panel's. */
+  robotClient?: Robot.IClient;
+  /** Controlled expanded state. Falls back to the panel's, then to its own. */
+  expanded?: boolean;
+  /** Called when the expand button is pressed. */
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
-export function useRobotPanelCard() {
-  const { robotClient } = useRobotPanelContext();
-  return { robotClient };
+/**
+ * Resolves the card's robot, client and expanded state from its props, falling
+ * back to the surrounding panel. Everything is optional, so the card also works
+ * standalone on an externally supplied robot state.
+ */
+export function useRobotPanelCard(props: UseRobotPanelCardProps = {}) {
+  const {
+    robot: externalRobot,
+    robotClient: externalClient,
+    expanded: externalExpanded,
+    onExpandedChange,
+  } = props;
+
+  const ctx = useContext(RobotPanelContext);
+  const [ownExpanded, setOwnExpanded] = useState(false);
+  const [factsheet, setFactsheet] = useState<Robot.Factsheet | null>(null);
+
+  const selectedRobot =
+    ctx?.robots.find((r) => r.robotId === ctx.selectedId) ?? null;
+  const robot = externalRobot ?? selectedRobot;
+  const robotClient = externalClient ?? ctx?.robotClient;
+  const expanded = externalExpanded ?? ctx?.expanded ?? ownExpanded;
+  const setExpanded = onExpandedChange ?? ctx?.setExpanded ?? setOwnExpanded;
+
+  const robotId = robot?.robotId;
+  useEffect(() => {
+    setFactsheet(null);
+    if (!robotId || !robotClient) return;
+    let cancelled = false;
+    robotClient
+      .getFactsheet(robotId)
+      .then((fs) => {
+        if (!cancelled) setFactsheet(fs);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [robotClient, robotId]);
+
+  return { robot, robotClient, factsheet, expanded, setExpanded };
 }
 
 export function useRobotPanelInfo() {

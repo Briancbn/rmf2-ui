@@ -94,7 +94,7 @@ export const Default: Story = {
     return (
       <RobotPanel.Root robotClient={mockRobotClient}>
         <RobotPanel.InfoList />
-        <RobotPanel.SelectedCard />
+        <RobotPanel.Card />
       </RobotPanel.Root>
     );
   },
@@ -106,7 +106,7 @@ export const WithSelection: Story = {
     return (
       <RobotPanel.Root robotClient={mockRobotClient} autoSelectFirst>
         <RobotPanel.InfoList />
-        <RobotPanel.SelectedCard />
+        <RobotPanel.Card />
       </RobotPanel.Root>
     );
   },
@@ -130,7 +130,7 @@ export const Empty: Story = {
     return (
       <RobotPanel.Root robotClient={emptyRobotClient}>
         <RobotPanel.InfoList />
-        <RobotPanel.SelectedCard />
+        <RobotPanel.Card />
       </RobotPanel.Root>
     );
   },
@@ -151,7 +151,7 @@ export const AlwaysVisibleList: Story = {
         initialExpanded
       >
         <RobotPanel.InfoList alwaysVisible flex={1} />
-        <RobotPanel.SelectedCard />
+        <RobotPanel.Card />
       </RobotPanel.Root>
     );
   },
@@ -164,7 +164,7 @@ export const MultiplePages: Story = {
     return (
       <RobotPanel.Root robotClient={mockRobotClient}>
         <RobotPanel.InfoList pageSize={10} />
-        <RobotPanel.SelectedCard />
+        <RobotPanel.Card />
       </RobotPanel.Root>
     );
   },
@@ -177,8 +177,65 @@ export const Thin: Story = {
     return (
       <RobotPanel.Root robotClient={mockRobotClient} w="320px" p="16px">
         <RobotPanel.InfoList />
-        <RobotPanel.SelectedCard />
+        <RobotPanel.Card />
       </RobotPanel.Root>
     );
   },
+};
+
+/**
+ * The card takes an explicit `robot`, so it can show a robot the panel has not
+ * selected — here the third robot, while the list drives its own selection.
+ */
+export const CardWithExternalRobot: Story = {
+  render: () => {
+    const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
+    return (
+      <RobotPanel.Root robotClient={mockRobotClient} w="360px" p="16px">
+        <RobotPanel.InfoList />
+        <RobotPanel.Card robot={DUMMY_ROBOTS[2]} />
+      </RobotPanel.Root>
+    );
+  },
+};
+
+/**
+ * `expanded` presets the state from outside. Paired with `hideExpandButton`
+ * the card stays expanded and offers no way to collapse it.
+ */
+export const CardPresetExpanded: Story = {
+  render: () => {
+    const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
+    return (
+      <RobotPanel.Root robotClient={mockRobotClient} autoSelectFirst>
+        <RobotPanel.Card expanded hideExpandButton />
+      </RobotPanel.Root>
+    );
+  },
+};
+
+/** `expandDisabled` keeps the button visible but inert. */
+export const CardExpandDisabled: Story = {
+  render: () => {
+    const mockRobotClient = new Robot.MockClient(DUMMY_ROBOTS);
+    return (
+      <RobotPanel.Root robotClient={mockRobotClient} autoSelectFirst>
+        <RobotPanel.InfoList />
+        <RobotPanel.Card expandDisabled />
+      </RobotPanel.Root>
+    );
+  },
+};
+
+/**
+ * Standalone: no panel around it, no client. The card renders the state it is
+ * handed and manages its own expanded state; the factsheet section needs a
+ * `robotClient`, so it is absent here.
+ */
+export const CardStandalone: Story = {
+  render: () => (
+    <Box w="360px">
+      <RobotPanel.Card robot={DUMMY_ROBOTS[0]} />
+    </Box>
+  ),
 };
