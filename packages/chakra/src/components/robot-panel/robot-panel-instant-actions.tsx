@@ -51,17 +51,17 @@ export function RobotPanelInstantActions({
   if (instantActions.length === 0) return null;
 
   return (
-    <Box mt={2}>
+    <Box mt="8px">
       <Text
         fontSize="2xs"
         color="fg.subtle"
         textTransform="uppercase"
         letterSpacing="wide"
-        mb={1}
+        mb="4px"
       >
         Instant Actions
       </Text>
-      <Box display="flex" flexWrap="wrap" gap={1}>
+      <Box display="flex" flexWrap="wrap" gap="4px">
         {instantActions.map((action) => {
           const result = results[action.actionType];
           const isPending = pending[action.actionType] ?? false;
@@ -92,7 +92,7 @@ export function RobotPanelInstantActions({
               {result && (
                 <Badge
                   size="xs"
-                  ml={1}
+                  ml="4px"
                   colorPalette={
                     result.accepted && result.errors.length === 0
                       ? 'green'

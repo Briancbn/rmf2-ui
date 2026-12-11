@@ -22,7 +22,7 @@ export function RobotPanelCardDebugTools(props: RobotPanelCardDebugToolsProps) {
 
   return (
     <Box borderTopWidth="1px" borderColor="border.subtle" pt="8px" {...props}>
-      <HStack gap={2} mb={2} align="center">
+      <HStack gap="8px" mb="8px" align="center">
         <Box flex="1" h="2px" bg="red.500" />
         <Text
           fontSize="xs"

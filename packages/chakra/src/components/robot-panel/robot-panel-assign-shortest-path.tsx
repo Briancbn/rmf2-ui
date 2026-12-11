@@ -68,8 +68,8 @@ export function RobotPanelAssignShortestPath({
   const canSend = !!(startNodeId.trim() && endNodeId.trim());
 
   return (
-    <Stack gap={2}>
-      <HStack gap={2}>
+    <Stack gap="8px">
+      <HStack gap="8px">
         <Field.Root flex="1">
           <Field.Label fontSize="xs" textTransform="uppercase">
             Start node
@@ -96,7 +96,7 @@ export function RobotPanelAssignShortestPath({
         </Field.Root>
       </HStack>
 
-      <HStack gap={2}>
+      <HStack gap="8px">
         <Field.Root flex="1">
           <Field.Label fontSize="xs" textTransform="uppercase">
             Layout ID

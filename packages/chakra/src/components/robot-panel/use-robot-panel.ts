@@ -100,20 +100,22 @@ export function useRobotPanelCard(props: UseRobotPanelCardProps = {}) {
   } = props;
 
   const ctx = useContext(RobotPanelContext);
-  const [ownExpanded, setOwnExpanded] = useState(false);
+  const [managedExpanded, setManagedExpanded] = useState(false);
   const [factsheet, setFactsheet] = useState<Robot.Factsheet | null>(null);
 
   const selectedRobot =
     ctx?.robots.find((r) => r.robotId === ctx.selectedId) ?? null;
   const robot = externalRobot ?? selectedRobot;
   const robotClient = externalClient ?? ctx?.robotClient;
-  const expanded = externalExpanded ?? ctx?.expanded ?? ownExpanded;
-  const setExpanded = onExpandedChange ?? ctx?.setExpanded ?? setOwnExpanded;
+  const expanded = externalExpanded ?? ctx?.expanded ?? managedExpanded;
+  const setExpanded =
+    onExpandedChange ?? ctx?.setExpanded ?? setManagedExpanded;
 
   const robotId = robot?.robotId;
   useEffect(() => {
     setFactsheet(null);
-    if (!robotId || !robotClient) return;
+    if (!robotId) return;
+    if (!robotClient) return;
     let cancelled = false;
     robotClient
       .getFactsheet(robotId)
