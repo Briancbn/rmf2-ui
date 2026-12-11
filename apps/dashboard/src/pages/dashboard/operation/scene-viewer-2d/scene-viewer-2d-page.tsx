@@ -74,7 +74,7 @@ export function SceneViewer2DPage() {
             <SceneInfo.RobotContent>
               <SceneViewer2D.RobotPanel>
                 <RobotPanel.InfoList />
-                <RobotPanel.Card />
+                <RobotPanel.DefaultCard />
               </SceneViewer2D.RobotPanel>
             </SceneInfo.RobotContent>
             <SceneInfo.PlanContent>

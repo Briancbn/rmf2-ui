@@ -41,7 +41,7 @@ export const WithSceneInfo: Story = {
         <SceneInfo.RobotContent>
           <SceneViewer2D.RobotPanel>
             <RobotPanel.InfoList />
-            <RobotPanel.Card />
+            <RobotPanel.DefaultCard />
           </SceneViewer2D.RobotPanel>
         </SceneInfo.RobotContent>
         <SceneInfo.PlanContent>
@@ -101,7 +101,7 @@ export const CustomGrid: Story = {
         <SceneInfo.RobotContent>
           <SceneViewer2D.RobotPanel>
             <RobotPanel.InfoList />
-            <RobotPanel.Card />
+            <RobotPanel.DefaultCard />
           </SceneViewer2D.RobotPanel>
         </SceneInfo.RobotContent>
       </SceneInfo.Root>
@@ -130,7 +130,7 @@ function StandaloneRobotPanelDemo() {
     <div style={{ width: 320, padding: 16 }}>
       <RobotPanel.Root robotClient={new Robot.MockClient(mockRobots)}>
         <RobotPanel.InfoList />
-        <RobotPanel.Card />
+        <RobotPanel.DefaultCard />
       </RobotPanel.Root>
     </div>
   );

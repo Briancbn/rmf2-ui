@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Box, Button, Text, Badge } from '@chakra-ui/react';
+import { Box, Text, Badge } from '@chakra-ui/react';
 import type { Robot } from '@rmf2-ui/data';
+import { DebugConfirmButton } from '../debug-confirm-button';
 
 interface ActionResult {
   accepted: boolean;
@@ -66,14 +67,28 @@ export function RobotPanelInstantActions({
           const isPending = pending[action.actionType] ?? false;
           return (
             <Box key={action.actionType}>
-              <Button
+              <DebugConfirmButton
+                title="Send instant action?"
+                description={
+                  <>
+                    This will dispatch{' '}
+                    <Text as="span" fontFamily="mono" fontWeight="bold">
+                      {action.actionType}
+                    </Text>{' '}
+                    to{' '}
+                    <Text as="span" fontFamily="mono">
+                      {robotId}
+                    </Text>
+                    . Instant actions execute immediately on the AGV.
+                  </>
+                }
+                onConfirm={() => void handleAction(action)}
                 size="xs"
                 variant="outline"
                 loading={isPending}
-                onClick={() => handleAction(action)}
               >
                 {action.actionDescription ?? action.actionType}
-              </Button>
+              </DebugConfirmButton>
               {result && (
                 <Badge
                   size="xs"

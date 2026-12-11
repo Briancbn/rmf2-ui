@@ -129,6 +129,52 @@ export function useRobotPanelCard(props: UseRobotPanelCardProps = {}) {
   return { robot, robotClient, factsheet, expanded, setExpanded };
 }
 
+export type UseRobotPanelCardReturn = ReturnType<typeof useRobotPanelCard>;
+
+/**
+ * What a card's own sections read. `robot` is non-null here: the card shell
+ * renders nothing at all when there is no robot, so no section ever mounts
+ * without one.
+ */
+export interface RobotPanelCardContextValue
+  extends Omit<UseRobotPanelCardReturn, 'robot'> {
+  robot: Robot.State;
+}
+
+export const RobotPanelCardContext = createContext<
+  RobotPanelCardContextValue | undefined
+>(undefined);
+
+const useRobotPanelCardContext = () => {
+  const ctx = useContext(RobotPanelCardContext);
+  if (!ctx)
+    throw new Error(
+      'This section must be rendered inside a RobotPanelCard, which provides the robot it describes',
+    );
+  return ctx;
+};
+
+export function useRobotPanelCardHeader() {
+  const { robot } = useRobotPanelCardContext();
+  return { robot };
+}
+
+export function useRobotPanelCardStats() {
+  const { robot } = useRobotPanelCardContext();
+  return { robot };
+}
+
+export function useRobotPanelCardFactsheet() {
+  const { factsheet, expanded } = useRobotPanelCardContext();
+  return { factsheet, expanded };
+}
+
+export function useRobotPanelCardDebugTools() {
+  const { robot, robotClient, factsheet, expanded } =
+    useRobotPanelCardContext();
+  return { robot, robotClient, factsheet, expanded };
+}
+
 export function useRobotPanelInfo() {
   const { robotClient } = useRobotPanelContext();
   return { robotClient };
