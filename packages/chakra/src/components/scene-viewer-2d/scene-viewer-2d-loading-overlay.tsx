@@ -18,7 +18,9 @@ export function SceneViewer2DLoadingOverlay() {
         <PendingSpinner />
       ) : (
         <Box
+          // Above PendingOverlay, same as PendingSpinner.
           position="relative"
+          zIndex="1"
           textAlign="center"
           p={6}
           borderRadius="lg"

@@ -9,7 +9,7 @@ export function SceneViewer2DTabsRoot(props: SceneViewer2DTabsRootProps) {
   return (
     <Flex
       direction="column"
-      w={{ base: '100%', xl: '360px' }}
+      w={{ base: '100%', md: '360px' }}
       flexShrink={0}
       h="100%"
       minH="440px"

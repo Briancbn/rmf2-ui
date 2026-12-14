@@ -22,9 +22,9 @@ export function SceneViewer2DRoot(props: SceneViewer2DRootProps) {
     <Box
       w="100%"
       display="flex"
-      flexDirection={{ base: 'column', xl: 'row' }}
+      flexDirection={{ base: 'column', md: 'row' }}
       gap={4}
-      h={{ base: 'auto', xl: 'calc(100vh - 200px)' }}
+      h={{ base: 'auto', md: 'calc(100vh - 200px)' }}
       minH="440px"
       pointerEvents="auto"
       {...rest}

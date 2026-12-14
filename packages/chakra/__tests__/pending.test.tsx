@@ -55,3 +55,31 @@ describe('PendingSpinner', () => {
     expect(screen.getByTestId('pending-spinner')).toBeInTheDocument();
   });
 });
+
+describe('PendingSpinner stacking', () => {
+  /**
+   * PendingOverlay is absolutely positioned and rendered first, so a static
+   * spinner is painted behind it and the wheel disappears behind the scrim.
+   */
+  it('sits above the overlay', () => {
+    render(
+      <PendingRoot>
+        <PendingOverlay data-testid="overlay" />
+        <PendingSpinner data-testid="spinner" />
+      </PendingRoot>,
+    );
+    const spinner = screen.getByTestId('spinner');
+    const overlay = screen.getByTestId('overlay');
+
+    // The spinner comes after the overlay and carries its own stacking level.
+    expect(overlay.compareDocumentPosition(spinner)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(spinner).toHaveStyle({ position: 'relative', zIndex: '1' });
+  });
+
+  it('lets a caller override the stacking', () => {
+    render(<PendingSpinner data-testid="spinner" zIndex="5" />);
+    expect(screen.getByTestId('spinner')).toHaveStyle({ zIndex: '5' });
+  });
+});
