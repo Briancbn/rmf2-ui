@@ -12,7 +12,7 @@ export function SceneViewer2DViewportPositioner(
       flex="1"
       minW={0}
       overflow="hidden"
-      h={{ base: '60vh', xl: '100%' }}
+      h={{ base: '60vh', md: '100%' }}
       {...props}
     />
   );

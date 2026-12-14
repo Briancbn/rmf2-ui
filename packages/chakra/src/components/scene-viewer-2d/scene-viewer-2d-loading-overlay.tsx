@@ -15,10 +15,10 @@ export function SceneViewer2DLoadingOverlay() {
     <PendingRoot>
       <PendingOverlay />
       {loadStatus === 'loading' ? (
-        <PendingSpinner />
+        <PendingSpinner zIndex="1" />
       ) : (
         <Box
-          position="relative"
+          zIndex="1"
           textAlign="center"
           p={6}
           borderRadius="lg"
