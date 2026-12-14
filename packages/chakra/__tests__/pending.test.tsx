@@ -55,3 +55,16 @@ describe('PendingSpinner', () => {
     expect(screen.getByTestId('pending-spinner')).toBeInTheDocument();
   });
 });
+
+describe('PendingSpinner stacking', () => {
+  /**
+   * PendingOverlay is absolutely positioned and painted first, so a consumer
+   * showing a spinner over it has to lift the spinner itself. A z-index is
+   * enough: as a flex child of PendingRoot the spinner takes part in painting
+   * order without being positioned.
+   */
+  it('forwards stacking props so a caller can lift it above the overlay', () => {
+    render(<PendingSpinner data-testid="spinner" zIndex="1" />);
+    expect(screen.getByTestId('spinner')).toHaveStyle({ zIndex: '1' });
+  });
+});
