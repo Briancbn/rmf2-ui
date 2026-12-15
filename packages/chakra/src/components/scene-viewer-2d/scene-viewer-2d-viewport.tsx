@@ -186,10 +186,10 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     if (!sceneClient) return;
     let cancelled = false;
 
-    async function load() {
+    const load = async () => {
       const bg = await sceneClient.getBackground();
       if (!cancelled) setBackground(bg);
-    }
+    };
 
     load();
     return () => {

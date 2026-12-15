@@ -6,7 +6,7 @@ import {
   useState,
 } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import { Plan, Robot } from '@rmf2-ui/data';
+import type { Plan, Robot } from '@rmf2-ui/data';
 
 export interface PlanData {
   byRobot: Record<string, Plan.Waypoint[]>;
@@ -19,8 +19,8 @@ export interface GoalInfo {
 }
 
 export interface UsePlanPanelProps {
-  planClient?: Plan.IClient;
-  robotClient?: Robot.IClient;
+  planClient: Plan.IClient;
+  robotClient: Robot.IClient;
   robots?: Robot.State[];
   /**
    * Plan cache owned by an outer provider (e.g. SceneViewer2D), so the map
@@ -37,12 +37,8 @@ export interface UsePlanPanelProps {
   clearPlanMode?: () => void;
 }
 
-const DEFAULT_PLAN_CLIENT: Plan.IClient = new Plan.MockClient();
-const DEFAULT_ROBOT_CLIENT: Robot.IClient = new Robot.MockClient();
-
-export function usePlanPanel(props: UsePlanPanelProps = {}) {
-  const planClient = props.planClient ?? DEFAULT_PLAN_CLIENT;
-  const robotClient = props.robotClient ?? DEFAULT_ROBOT_CLIENT;
+export function usePlanPanel(props: UsePlanPanelProps) {
+  const { planClient, robotClient } = props;
 
   const ownPlansRef = useRef<PlanData>({ byRobot: {}, maxSteps: 0 });
   const [ownPlanStep, setOwnPlanStep] = useState(0);

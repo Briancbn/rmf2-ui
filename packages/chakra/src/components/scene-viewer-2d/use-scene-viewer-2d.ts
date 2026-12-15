@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { SiteMap, Scene, Robot, Plan } from '@rmf2-ui/data';
+import type { SiteMap, Scene, Robot, Plan } from '@rmf2-ui/data';
 import type { GoalInfo, PlanData } from '../plan-panel';
 
 export type { GoalInfo, PlanData };
@@ -19,10 +19,11 @@ export interface LoadMessage {
 }
 
 export interface UseSceneViewer2DProps {
-  mapClient?: SiteMap.IClient;
+  mapClient: SiteMap.IClient;
+  robotClient: Robot.IClient;
+  planClient: Plan.IClient;
+  /** Optional background image source. Omit to render the map with no background. */
   sceneClient?: Scene.IClient;
-  robotClient?: Robot.IClient;
-  planClient?: Plan.IClient;
 }
 
 interface ZoomState {
@@ -30,19 +31,8 @@ interface ZoomState {
   listeners: Set<(zoom: number) => void>;
 }
 
-const DEFAULT_MAP_CLIENT: SiteMap.IClient = new SiteMap.MockClient({
-  delay: 2000,
-});
-const DEFAULT_SCENE_CLIENT: Scene.IClient =
-  Scene.MockClient.fromColor('#f3f4f6');
-const DEFAULT_ROBOT_CLIENT: Robot.IClient = new Robot.MockClient();
-const DEFAULT_PLAN_CLIENT: Plan.IClient = new Plan.MockClient();
-
-export function useSceneViewer2D(props: UseSceneViewer2DProps = {}) {
-  const mapClient = props.mapClient ?? DEFAULT_MAP_CLIENT;
-  const sceneClient = props.sceneClient ?? DEFAULT_SCENE_CLIENT;
-  const robotClient = props.robotClient ?? DEFAULT_ROBOT_CLIENT;
-  const planClient = props.planClient ?? DEFAULT_PLAN_CLIENT;
+export function useSceneViewer2D(props: UseSceneViewer2DProps) {
+  const { mapClient, robotClient, planClient, sceneClient } = props;
 
   const [loadStatus, setLoadStatus] = useState<LoadStatus>('loading');
   const [loadMessage, setLoadMessage] = useState<LoadMessage | undefined>();

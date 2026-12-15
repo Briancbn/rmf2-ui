@@ -1,8 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SiteMap, Plan, Robot } from '@rmf2-ui/data';
+import { Scene, SiteMap, Plan, Robot } from '@rmf2-ui/data';
 import { SceneViewer2D } from '../src/components/scene-viewer-2d';
 import { RobotPanel } from '../src/components/robot-panel';
 import { PlanPanel } from '../src/components/plan-panel';
+
+const mockClients = {
+  mapClient: new SiteMap.MockClient({ delay: 2000 }),
+  sceneClient: Scene.MockClient.fromColor('#f3f4f6'),
+  robotClient: new Robot.MockClient(),
+  planClient: new Plan.MockClient(),
+};
 
 const meta = {
   title: 'RMF2-UI/SceneViewer2D',
@@ -17,7 +24,7 @@ type Story = StoryObj;
 
 export const Default: Story = {
   render: () => (
-    <SceneViewer2D.Root>
+    <SceneViewer2D.Root {...mockClients}>
       <SceneViewer2D.ViewportPositioner>
         <SceneViewer2D.LoadingOverlay />
         <SceneViewer2D.Viewport />
@@ -29,7 +36,7 @@ export const Default: Story = {
 
 export const WithTabs: Story = {
   render: () => (
-    <SceneViewer2D.Root planClient={new Plan.MockClient()}>
+    <SceneViewer2D.Root {...mockClients}>
       <SceneViewer2D.ViewportPositioner>
         <SceneViewer2D.LoadingOverlay />
         <SceneViewer2D.Viewport />
@@ -59,6 +66,7 @@ export const WithTabs: Story = {
 export const LoadingState: Story = {
   render: () => (
     <SceneViewer2D.Root
+      {...mockClients}
       mapClient={new SiteMap.MockClient({ delay: 9_999_999 })}
     >
       <SceneViewer2D.ViewportPositioner>
@@ -72,6 +80,7 @@ export const LoadingState: Story = {
 export const CustomGrid: Story = {
   render: () => (
     <SceneViewer2D.Root
+      {...mockClients}
       mapClient={
         new SiteMap.MockClient({
           gridLayouts: [
