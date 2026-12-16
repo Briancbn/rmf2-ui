@@ -1,5 +1,11 @@
 import { Icon } from '@chakra-ui/react';
-import { MdDashboard, MdEventNote, MdHome, MdMap } from 'react-icons/md';
+import {
+  MdDashboard,
+  MdEventNote,
+  MdHome,
+  MdLayers,
+  MdMap,
+} from 'react-icons/md';
 import { FaNetworkWired } from 'react-icons/fa';
 import { SiUnrealengine } from 'react-icons/si';
 import { GrSchedules } from 'react-icons/gr';
@@ -70,6 +76,13 @@ export const routes: DashboardRoute[] = [
         icon: (
           <Icon as={GrSchedules} width="20px" height="30px" color="inherit" />
         ),
+      },
+      {
+        name: 'Scene Viewer 2D',
+        path: '/operation/scene-viewer-2d',
+        description:
+          'Inspect the live layout, robot states, and navigation plans in 2D.',
+        icon: <Icon as={MdLayers} width="20px" height="30px" color="inherit" />,
       },
     ],
   },
