@@ -8,6 +8,7 @@ import {
 } from 'react';
 import type { SiteMap, Scene, Robot, Plan } from '@rmf2-ui/data';
 import type { GoalInfo, PlanData } from '../plan-panel';
+import { ZoomHandler } from './zoom-handler';
 
 export type { GoalInfo, PlanData };
 
@@ -26,28 +27,13 @@ export interface UseSceneViewer2DProps {
   sceneClient?: Scene.IClient;
 }
 
-interface ZoomState {
-  zoom: number;
-  listeners: Set<(zoom: number) => void>;
-}
-
 export function useSceneViewer2D(props: UseSceneViewer2DProps) {
   const { mapClient, robotClient, planClient, sceneClient } = props;
 
   const [loadStatus, setLoadStatus] = useState<LoadStatus>('loading');
   const [loadMessage, setLoadMessage] = useState<LoadMessage | undefined>();
 
-  const zoomRef = useRef<ZoomState>({ zoom: 100, listeners: new Set() });
-  const notifyZoom = useCallback((zoom: number) => {
-    zoomRef.current.zoom = zoom;
-    zoomRef.current.listeners.forEach((cb) => cb(zoom));
-  }, []);
-  const registerZoomListener = useCallback((cb: (zoom: number) => void) => {
-    zoomRef.current.listeners.add(cb);
-    return () => {
-      zoomRef.current.listeners.delete(cb);
-    };
-  }, []);
+  const zoomHandlerRef = useRef<ZoomHandler>(new ZoomHandler());
 
   const [robots, setRobots] = useState<Robot.State[]>([]);
   useEffect(() => robotClient.subscribeRobotStates(setRobots), [robotClient]);
@@ -91,9 +77,7 @@ export function useSceneViewer2D(props: UseSceneViewer2DProps) {
     setLoadStatus,
     loadMessage,
     setLoadMessage,
-    zoomRef,
-    notifyZoom,
-    registerZoomListener,
+    zoomHandlerRef,
     targetZoom,
     setTargetZoom,
     fitMode,
@@ -147,7 +131,7 @@ export function useSceneViewer2DViewport() {
     robotClient,
     setLoadStatus,
     setLoadMessage,
-    notifyZoom,
+    zoomHandlerRef,
     targetZoom,
     fitMode,
     fitTrigger,
@@ -167,7 +151,7 @@ export function useSceneViewer2DViewport() {
     robotClient,
     setLoadStatus,
     setLoadMessage,
-    notifyZoom,
+    zoomHandlerRef,
     targetZoom,
     fitMode,
     fitTrigger,
@@ -221,15 +205,10 @@ export function useSceneViewer2DRobots() {
 }
 
 export function useSceneViewer2DControls() {
-  const {
-    registerZoomListener,
-    setTargetZoom,
-    fitMode,
-    setFitMode,
-    triggerFit,
-  } = useSceneViewer2DContext();
+  const { zoomHandlerRef, setTargetZoom, fitMode, setFitMode, triggerFit } =
+    useSceneViewer2DContext();
   return {
-    registerZoomListener,
+    zoomHandlerRef,
     setTargetZoom,
     fitMode,
     setFitMode,

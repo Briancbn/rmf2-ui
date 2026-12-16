@@ -60,7 +60,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     robotClient,
     setLoadStatus,
     setLoadMessage,
-    notifyZoom,
+    zoomHandlerRef,
     targetZoom,
     fitMode,
     fitTrigger,
@@ -155,7 +155,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
           const fv = fitView(initialLayout, fitPadding);
           fitViewRef.current = fv;
           applyView(fv, true);
-          notifyZoom(100);
+          zoomHandlerRef.current.set(100);
         }
 
         setLoadStatus('success');
@@ -179,7 +179,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     initialLayoutIndex,
     setLoadStatus,
     setLoadMessage,
-    notifyZoom,
+    zoomHandlerRef,
   ]);
 
   useEffect(() => {
@@ -205,9 +205,9 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     const scale = 100 / targetZoom;
     const newView = calcViewBox(fv, cx, cy, scale);
     applyView(newView, true);
-    notifyZoom((fv.w / newView.w) * 100);
+    zoomHandlerRef.current.set((fv.w / newView.w) * 100);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetZoom, notifyZoom]);
+  }, [targetZoom, zoomHandlerRef]);
 
   useEffect(() => {
     if (!currentLayoutId || !lifDataRef.current) return;
@@ -223,10 +223,10 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
       const fv = fitView(layout, fitPadding);
       fitViewRef.current = fv;
       applyView(fv, true);
-      notifyZoom(100);
+      zoomHandlerRef.current.set(100);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitMode, fitTrigger, currentLayoutId, notifyZoom]);
+  }, [fitMode, fitTrigger, currentLayoutId, zoomHandlerRef]);
 
   useEffect(() => {
     if (!currentLayoutId || !lifDataRef.current) return;
@@ -241,10 +241,10 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
       const fv = fitView(layout, fitPadding);
       fitViewRef.current = fv;
       applyView(fv, true);
-      notifyZoom(100);
+      zoomHandlerRef.current.set(100);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentLayoutId, notifyZoom]);
+  }, [currentLayoutId, zoomHandlerRef]);
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -262,7 +262,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
           wheelRafRef.current = null;
           applyView(viewRef.current, true);
           const fv = fitViewRef.current;
-          if (fv) notifyZoom((fv.w / viewRef.current.w) * 100);
+          if (fv) zoomHandlerRef.current.set((fv.w / viewRef.current.w) * 100);
         });
       }
     };
@@ -273,7 +273,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
         cancelAnimationFrame(wheelRafRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [notifyZoom]);
+  }, [zoomHandlerRef]);
 
   const onMouseDown = (e: React.MouseEvent) => {
     const svg = svgRef.current;

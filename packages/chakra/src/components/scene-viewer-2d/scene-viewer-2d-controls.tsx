@@ -32,12 +32,20 @@ export function SceneViewer2DZoomControls({
   zoomStep = 1.25,
   zoomPresets = [25, 50, 100, 150, 200],
 }: SceneViewer2DZoomControlsProps) {
-  const { registerZoomListener, setTargetZoom } = useSceneViewer2DControls();
-  const [zoomDisplay, setZoomDisplay] = useState(100);
+  const { zoomHandlerRef, setTargetZoom } = useSceneViewer2DControls();
+  // Seeded from the handler, since the map may have fitted (and set the zoom)
+  // before this mounted. Rounding here means a wheel gesture only re-renders
+  // when the whole percentage changes.
+  const [zoomDisplay, setZoomDisplay] = useState(() =>
+    Math.round(zoomHandlerRef.current.get()),
+  );
 
   useEffect(
-    () => registerZoomListener((z) => setZoomDisplay(Math.round(z))),
-    [registerZoomListener],
+    () =>
+      zoomHandlerRef.current.subscribe((zoom) =>
+        setZoomDisplay(Math.round(zoom)),
+      ),
+    [zoomHandlerRef],
   );
 
   return (
