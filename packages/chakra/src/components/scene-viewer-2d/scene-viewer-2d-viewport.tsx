@@ -2,12 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Box, chakra } from '@chakra-ui/react';
 import type { SiteMap, Scene } from '@rmf2-ui/data';
 import { useSceneViewer2DViewport } from './use-scene-viewer-2d';
-import {
-  calcViewBox,
-  calcNodeRadiusMax,
-  fitView,
-} from './scene-viewer-2d-viewport-helpers';
-import type { View } from './scene-viewer-2d-viewport-helpers';
+import { ViewportController } from './viewport-controller';
 
 export interface SceneViewer2DViewportProps {
   /** Index of the initial layout to display. Defaults to 0. */
@@ -73,47 +68,42 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     pickNode,
   } = useSceneViewer2DViewport();
 
-  const lifDataRef = useRef<SiteMap.LifData | null>(null);
-  const [layoutIds, setLayoutIds] = useState<string[]>([]);
+  const [lifData, setLifData] = useState<SiteMap.LifData | null>(null);
   const [currentLayoutId, setCurrentLayoutId] = useState<string | null>(null);
 
   const [background, setBackground] = useState<Scene.Background | null>(null);
 
-  const viewRef = useRef<View>({ x: -5, y: -5, w: 10, h: 10 });
-  const fitViewRef = useRef<View | null>(null);
-  const nodeRadiusMaxRef = useRef(Infinity);
-  const lastNodeRadiusRef = useRef(-1);
+  const zoomHandler = zoomHandlerRef.current;
+  const controllerRef = useRef<ViewportController | null>(null);
+  controllerRef.current ??= new ViewportController(zoomHandler, {
+    nodeRadiusFrac,
+    edgeWidthFrac,
+    labelSizeFrac,
+    nodeRadiusToEdgeLengthMaxRatio,
+    wheelFactor,
+    dragThreshold,
+    fitPadding,
+    robotBaseSizeFactor,
+  });
+  const controller = controllerRef.current;
 
-  const svgRef = useRef<SVGSVGElement>(null);
+  // No dependency list: the controller reads these on its next gesture, so they
+  // only have to be current by the end of the render that changed them.
+  useEffect(() => {
+    controller.setOptions({
+      nodeRadiusFrac,
+      edgeWidthFrac,
+      labelSizeFrac,
+      nodeRadiusToEdgeLengthMaxRatio,
+      wheelFactor,
+      dragThreshold,
+      fitPadding,
+      robotBaseSizeFactor,
+    });
+  });
 
-  const applyView = (v: View, updateDimensions = false) => {
-    viewRef.current = v;
-    const svg = svgRef.current;
-    if (!svg) return;
-    svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
-    if (updateDimensions) {
-      const scaledRadius = v.w * nodeRadiusFrac;
-      const nodeRadius = Math.min(scaledRadius, nodeRadiusMaxRef.current);
-      if (nodeRadius === lastNodeRadiusRef.current) return;
-      lastNodeRadiusRef.current = nodeRadius;
-      svg.style.setProperty('--node-radius', `${nodeRadius}px`);
-      const robotRadius = nodeRadius * robotBaseSizeFactor;
-      svg.style.setProperty('--robot-radius', `${robotRadius}px`);
-      svg.style.setProperty('--robot-scale', `${robotRadius}`);
-      if (nodeRadius === scaledRadius) {
-        svg.style.setProperty('--edge-width', `${v.w * edgeWidthFrac}px`);
-        svg.style.fontSize = `${v.w * labelSizeFrac}px`;
-      } else {
-        svg.style.setProperty(
-          '--edge-width',
-          `${nodeRadius * (edgeWidthFrac / nodeRadiusFrac)}px`,
-        );
-        svg.style.fontSize = `${nodeRadius * (labelSizeFrac / nodeRadiusFrac)}px`;
-      }
-    }
-  };
-  const wheelRafRef = useRef<number | null>(null);
-  const suppressClickRef = useRef(false);
+  const layout =
+    lifData?.layouts.find((l) => l.layoutId === currentLayoutId) ?? null;
 
   useEffect(() => {
     setLoadStatus('loading');
@@ -133,29 +123,13 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
           return;
         }
 
-        lifDataRef.current = data;
-
         // TODO(anyone): allow controls of multiple layouts
-        const ids = data.layouts.map((l) => l.layoutId);
         const initial =
-          data.layouts[initialLayoutIndex]?.layoutId ?? ids[0] ?? null;
+          data.layouts[initialLayoutIndex]?.layoutId ??
+          data.layouts[0].layoutId;
 
-        setLayoutIds(ids);
+        setLifData(data);
         setCurrentLayoutId(initial);
-
-        const initialLayout =
-          data.layouts[initialLayoutIndex] ?? data.layouts[0] ?? null;
-        if (initialLayout) {
-          nodeRadiusMaxRef.current = calcNodeRadiusMax(
-            initialLayout,
-            nodeRadiusToEdgeLengthMaxRatio,
-          );
-          const fv = fitView(initialLayout, fitPadding);
-          fitViewRef.current = fv;
-          applyView(fv, true);
-          zoomHandlerRef.current.notify(100);
-        }
-
         setLoadStatus('success');
       } catch (err) {
         if (cancelled) return;
@@ -171,14 +145,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    mapClient,
-    initialLayoutIndex,
-    setLoadStatus,
-    setLoadMessage,
-    zoomHandlerRef,
-  ]);
+  }, [mapClient, initialLayoutIndex, setLoadStatus, setLoadMessage]);
 
   useEffect(() => {
     if (!sceneClient) return;
@@ -196,124 +163,28 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
   }, [sceneClient]);
 
   useEffect(() => {
-    const fv = fitViewRef.current;
-    if (!fv) return;
-    const cx = fv.x + fv.w / 2;
-    const cy = fv.y + fv.h / 2;
-    const scale = 100 / targetZoom;
-    const newView = calcViewBox(fv, cx, cy, scale);
-    applyView(newView, true);
-    zoomHandlerRef.current.notify((fv.w / newView.w) * 100);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetZoom, zoomHandlerRef]);
+    controller.zoomTo(targetZoom);
+  }, [controller, targetZoom]);
+
+  // Frames the layout when it loads, and again whenever it is switched.
+  useEffect(() => {
+    if (layout) controller.fitToLayout(layout);
+  }, [controller, layout]);
 
   // Fitting is a command, not state: the controls call `fit('map')` and this
   // runs, so pressing "Fit" again after panning refits again.
   useEffect(() => {
-    const zoomHandler = zoomHandlerRef.current;
-    return zoomHandler.registerFitMode('map', () => {
-      if (!currentLayoutId || !lifDataRef.current) return;
-      const layout = lifDataRef.current.layouts.find(
-        (l) => l.layoutId === currentLayoutId,
-      );
-      if (!layout) return;
-      nodeRadiusMaxRef.current = calcNodeRadiusMax(
-        layout,
-        nodeRadiusToEdgeLengthMaxRatio,
-      );
-      const fv = fitView(layout, fitPadding);
-      fitViewRef.current = fv;
-      applyView(fv, true);
-      zoomHandler.notify(100);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentLayoutId, zoomHandlerRef]);
-
-  useEffect(() => {
-    if (!currentLayoutId || !lifDataRef.current) return;
-    const layout = lifDataRef.current.layouts.find(
-      (l) => l.layoutId === currentLayoutId,
+    if (!layout) return;
+    return zoomHandler.registerFitMode('map', () =>
+      controller.fitToLayout(layout),
     );
-    if (layout) {
-      nodeRadiusMaxRef.current = calcNodeRadiusMax(
-        layout,
-        nodeRadiusToEdgeLengthMaxRatio,
-      );
-      const fv = fitView(layout, fitPadding);
-      fitViewRef.current = fv;
-      applyView(fv, true);
-      zoomHandlerRef.current.notify(100);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentLayoutId, zoomHandlerRef]);
+  }, [controller, zoomHandler, layout]);
 
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const pt = svg.createSVGPoint();
-      pt.x = e.clientX;
-      pt.y = e.clientY;
-      const svgPt = pt.matrixTransform(svg.getScreenCTM()!.inverse());
-      const factor = e.deltaY > 0 ? wheelFactor : 1 / wheelFactor;
-      viewRef.current = calcViewBox(viewRef.current, svgPt.x, svgPt.y, factor);
-      if (wheelRafRef.current === null) {
-        wheelRafRef.current = requestAnimationFrame(() => {
-          wheelRafRef.current = null;
-          applyView(viewRef.current, true);
-          const fv = fitViewRef.current;
-          if (fv)
-            zoomHandlerRef.current.notify((fv.w / viewRef.current.w) * 100);
-        });
-      }
-    };
-    svg.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      svg.removeEventListener('wheel', onWheel);
-      if (wheelRafRef.current !== null)
-        cancelAnimationFrame(wheelRafRef.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zoomHandlerRef]);
-
-  const onMouseDown = (e: React.MouseEvent) => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    suppressClickRef.current = false;
-    const rect = svg.getBoundingClientRect();
-    const start = { cx: e.clientX, cy: e.clientY, ...viewRef.current };
-    const svgUnitsPerPx = Math.max(start.w / rect.width, start.h / rect.height);
-    svg.style.cursor = 'grabbing';
-    const onMove = (ev: MouseEvent) => {
-      const dx = ev.clientX - start.cx;
-      const dy = ev.clientY - start.cy;
-      if (Math.hypot(dx, dy) > dragThreshold) suppressClickRef.current = true;
-      applyView({
-        x: start.x - dx * svgUnitsPerPx,
-        y: start.y - dy * svgUnitsPerPx,
-        w: start.w,
-        h: start.h,
-      });
-    };
-    const onUp = () => {
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseup', onUp);
-      svg.style.cursor = '';
-    };
-    window.addEventListener('mousemove', onMove);
-    window.addEventListener('mouseup', onUp);
-  };
-
-  const layout =
-    lifDataRef.current?.layouts.find((l) => l.layoutId === currentLayoutId) ??
-    null;
   const nodeById = new Map((layout?.nodes ?? []).map((n) => [n.nodeId, n]));
 
-  void layoutIds;
   void setCurrentLayoutId;
 
-  const { x: vx, y: vy, w: vw, h: vh } = viewRef.current;
+  const { x: vx, y: vy, w: vw, h: vh } = controller.getView();
 
   return (
     <Box
@@ -335,12 +206,12 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
         _dark={{ filter: 'invert(1)' }}
       />
       <chakra.svg
-        ref={svgRef}
+        ref={controller.attach}
         width="100%"
         height="100%"
         viewBox={`${vx} ${vy} ${vw} ${vh}`}
         preserveAspectRatio="xMidYMid meet"
-        onMouseDown={onMouseDown}
+        onMouseDown={controller.startPan}
         aria-hidden
         fontWeight="semibold"
         letterSpacing="normal"
@@ -535,7 +406,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
                 key={robot.robotId}
                 transform={`translate(${robot.x}, ${-robot.y})`}
                 onClick={() =>
-                  !suppressClickRef.current &&
+                  !controller.didPan() &&
                   setSelectedRobotId(isSelected ? null : robot.robotId)
                 }
                 style={{ cursor: 'pointer' }}
