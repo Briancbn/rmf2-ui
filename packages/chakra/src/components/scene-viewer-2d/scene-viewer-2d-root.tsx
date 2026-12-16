@@ -9,13 +9,21 @@ export interface SceneViewer2DRootProps
     UseSceneViewer2DProps {}
 
 export function SceneViewer2DRoot(props: SceneViewer2DRootProps) {
-  const { children, mapClient, sceneClient, robotClient, planClient, ...rest } =
-    props;
+  const {
+    children,
+    mapClient,
+    sceneClient,
+    robotClient,
+    planClient,
+    robots,
+    ...rest
+  } = props;
   const context = useSceneViewer2D({
     mapClient,
     sceneClient,
     robotClient,
     planClient,
+    robots,
   });
   const ctx = useMemo(() => ({ ...context }), [context]);
   return (

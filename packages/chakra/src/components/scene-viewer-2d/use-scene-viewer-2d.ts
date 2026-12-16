@@ -25,18 +25,35 @@ export interface UseSceneViewer2DProps {
   planClient: Plan.IClient;
   /** Optional background image source. Omit to render the map with no background. */
   sceneClient?: Scene.IClient;
+  /**
+   * Robot states supplied from outside (e.g. a `useQuery` subscription in the
+   * app). When omitted the viewer subscribes to `robotClient` itself so it
+   * works standalone.
+   */
+  robots?: Robot.State[];
 }
 
 export function useSceneViewer2D(props: UseSceneViewer2DProps) {
-  const { mapClient, robotClient, planClient, sceneClient } = props;
+  const {
+    mapClient,
+    robotClient,
+    planClient,
+    sceneClient,
+    robots: externalRobots,
+  } = props;
 
   const [loadStatus, setLoadStatus] = useState<LoadStatus>('loading');
   const [loadMessage, setLoadMessage] = useState<LoadMessage | undefined>();
 
   const zoomHandlerRef = useRef<ZoomHandler>(new ZoomHandler());
 
-  const [robots, setRobots] = useState<Robot.State[]>([]);
-  useEffect(() => robotClient.subscribeRobotStates(setRobots), [robotClient]);
+  const [managedRobots, setManagedRobots] = useState<Robot.State[]>([]);
+  useEffect(() => {
+    if (externalRobots) return;
+    return robotClient.subscribeRobotStates(setManagedRobots);
+  }, [robotClient, externalRobots]);
+
+  const robots = externalRobots ?? managedRobots;
   const [selectedRobotId, setSelectedRobotId] = useState<string | null>(null);
 
   const plansByRobotRef = useRef<PlanData>({ byRobot: {}, maxSteps: 0 });
