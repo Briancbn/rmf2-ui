@@ -62,8 +62,6 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     setLoadMessage,
     zoomHandlerRef,
     targetZoom,
-    fitMode,
-    fitTrigger,
     robots,
     selectedRobotId,
     setSelectedRobotId,
@@ -155,7 +153,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
           const fv = fitView(initialLayout, fitPadding);
           fitViewRef.current = fv;
           applyView(fv, true);
-          zoomHandlerRef.current.set(100);
+          zoomHandlerRef.current.notify(100);
         }
 
         setLoadStatus('success');
@@ -205,17 +203,20 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     const scale = 100 / targetZoom;
     const newView = calcViewBox(fv, cx, cy, scale);
     applyView(newView, true);
-    zoomHandlerRef.current.set((fv.w / newView.w) * 100);
+    zoomHandlerRef.current.notify((fv.w / newView.w) * 100);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetZoom, zoomHandlerRef]);
 
+  // Fitting is a command, not state: the controls call `fit('map')` and this
+  // runs, so pressing "Fit" again after panning refits again.
   useEffect(() => {
-    if (!currentLayoutId || !lifDataRef.current) return;
-    const layout = lifDataRef.current.layouts.find(
-      (l) => l.layoutId === currentLayoutId,
-    );
-    if (!layout) return;
-    if (fitMode === 'map') {
+    const zoomHandler = zoomHandlerRef.current;
+    return zoomHandler.registerFitMode('map', () => {
+      if (!currentLayoutId || !lifDataRef.current) return;
+      const layout = lifDataRef.current.layouts.find(
+        (l) => l.layoutId === currentLayoutId,
+      );
+      if (!layout) return;
       nodeRadiusMaxRef.current = calcNodeRadiusMax(
         layout,
         nodeRadiusToEdgeLengthMaxRatio,
@@ -223,10 +224,10 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
       const fv = fitView(layout, fitPadding);
       fitViewRef.current = fv;
       applyView(fv, true);
-      zoomHandlerRef.current.set(100);
-    }
+      zoomHandler.notify(100);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitMode, fitTrigger, currentLayoutId, zoomHandlerRef]);
+  }, [currentLayoutId, zoomHandlerRef]);
 
   useEffect(() => {
     if (!currentLayoutId || !lifDataRef.current) return;
@@ -241,7 +242,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
       const fv = fitView(layout, fitPadding);
       fitViewRef.current = fv;
       applyView(fv, true);
-      zoomHandlerRef.current.set(100);
+      zoomHandlerRef.current.notify(100);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentLayoutId, zoomHandlerRef]);
@@ -262,7 +263,8 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
           wheelRafRef.current = null;
           applyView(viewRef.current, true);
           const fv = fitViewRef.current;
-          if (fv) zoomHandlerRef.current.set((fv.w / viewRef.current.w) * 100);
+          if (fv)
+            zoomHandlerRef.current.notify((fv.w / viewRef.current.w) * 100);
         });
       }
     };

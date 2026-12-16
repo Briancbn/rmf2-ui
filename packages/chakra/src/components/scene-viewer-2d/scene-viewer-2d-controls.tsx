@@ -12,6 +12,7 @@ import { LuPlus, LuMinus, LuChevronUp } from 'react-icons/lu';
 import { SceneViewer2DPanel } from './scene-viewer-2d-panel';
 import type { SceneViewer2DPanelProps } from './scene-viewer-2d-panel';
 import { useSceneViewer2DControls } from './use-scene-viewer-2d';
+import type { FitMode } from './use-scene-viewer-2d';
 
 const iconButtonProps = {
   size: 'sm',
@@ -119,8 +120,6 @@ export function SceneViewer2DZoomControls({
 
 // ─── Fit mode ────────────────────────────────────────────────────────────────
 
-type FitMode = 'map' | 'robots' | 'all';
-
 const DEFAULT_FIT_MODES: { value: FitMode; label: string }[] = [
   { value: 'map', label: 'Map' },
   { value: 'robots', label: 'Robots' },
@@ -129,13 +128,24 @@ const DEFAULT_FIT_MODES: { value: FitMode; label: string }[] = [
 
 interface SceneViewer2DFitModeControlsProps {
   fitModes?: { value: FitMode; label: string }[];
+  /** Mode the button starts on. Defaults to 'map'. */
+  initialFitMode?: FitMode;
 }
 
 export function SceneViewer2DFitModeControls({
   fitModes = DEFAULT_FIT_MODES,
+  initialFitMode = 'map',
 }: SceneViewer2DFitModeControlsProps) {
-  const { fitMode, setFitMode, triggerFit } = useSceneViewer2DControls();
+  const { zoomHandlerRef } = useSceneViewer2DControls();
+  // Only this button reads the mode, so it stays out of the viewer's context:
+  // changing it re-renders the control, not every consumer.
+  const [fitMode, setFitMode] = useState<FitMode>(initialFitMode);
   const current = fitModes.find((m) => m.value === fitMode)?.label ?? 'Fit';
+
+  const fit = (mode: FitMode) => {
+    setFitMode(mode);
+    zoomHandlerRef.current.fit(mode);
+  };
 
   return (
     <Flex align="center">
@@ -146,7 +156,7 @@ export function SceneViewer2DFitModeControls({
         borderLeftRadius="lg"
         borderRightRadius="0px"
         flexShrink={0}
-        onClick={triggerFit}
+        onClick={() => zoomHandlerRef.current.fit(fitMode)}
       >
         Fit {current}
       </Button>
@@ -175,7 +185,8 @@ export function SceneViewer2DFitModeControls({
                   key={value}
                   value={value}
                   fontWeight={fitMode === value ? 'semibold' : 'normal'}
-                  onClick={() => setFitMode(value)}
+                  disabled={!zoomHandlerRef.current.canFit(value)}
+                  onClick={() => fit(value)}
                 >
                   {label}
                 </Menu.Item>

@@ -14,6 +14,9 @@ export type { GoalInfo, PlanData };
 
 export type LoadStatus = 'loading' | 'success' | 'error';
 
+/** The views the viewport knows how to fit to, registered on the ZoomHandler. */
+export type FitMode = 'map' | 'robots' | 'all';
+
 export interface LoadMessage {
   title: string;
   description?: string;
@@ -83,9 +86,6 @@ export function useSceneViewer2D(props: UseSceneViewer2DProps) {
   }, []);
 
   const [targetZoom, setTargetZoom] = useState(100);
-  const [fitMode, setFitMode] = useState<'map' | 'robots' | 'all'>('map');
-  const [fitTrigger, setFitTrigger] = useState(0);
-  const triggerFit = useCallback(() => setFitTrigger((n) => n + 1), []);
 
   return {
     mapClient,
@@ -97,10 +97,6 @@ export function useSceneViewer2D(props: UseSceneViewer2DProps) {
     zoomHandlerRef,
     targetZoom,
     setTargetZoom,
-    fitMode,
-    setFitMode,
-    triggerFit,
-    fitTrigger,
     robotClient,
     robots,
     selectedRobotId,
@@ -150,8 +146,6 @@ export function useSceneViewer2DViewport() {
     setLoadMessage,
     zoomHandlerRef,
     targetZoom,
-    fitMode,
-    fitTrigger,
     robots,
     selectedRobotId,
     setSelectedRobotId,
@@ -170,8 +164,6 @@ export function useSceneViewer2DViewport() {
     setLoadMessage,
     zoomHandlerRef,
     targetZoom,
-    fitMode,
-    fitTrigger,
     robots,
     selectedRobotId,
     setSelectedRobotId,
@@ -222,13 +214,6 @@ export function useSceneViewer2DRobots() {
 }
 
 export function useSceneViewer2DControls() {
-  const { zoomHandlerRef, setTargetZoom, fitMode, setFitMode, triggerFit } =
-    useSceneViewer2DContext();
-  return {
-    zoomHandlerRef,
-    setTargetZoom,
-    fitMode,
-    setFitMode,
-    triggerFit,
-  };
+  const { zoomHandlerRef, setTargetZoom } = useSceneViewer2DContext();
+  return { zoomHandlerRef, setTargetZoom };
 }

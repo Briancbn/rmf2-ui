@@ -20,8 +20,6 @@ export {
 
 export { SceneViewer2DAxisDisplay as AxisDisplay } from './scene-viewer-2d-axis-display';
 
-export { ZoomHandler } from './zoom-handler';
-
 export { SceneViewer2DRobotPanel as RobotPanel } from './scene-viewer-2d-robot-panel';
 export type { SceneViewer2DRobotPanelProps as RobotPanelProps } from './scene-viewer-2d-robot-panel';
 
@@ -46,4 +44,5 @@ export type {
   UseSceneViewer2DReturn,
   LoadStatus,
   LoadMessage,
+  FitMode,
 } from './use-scene-viewer-2d';
