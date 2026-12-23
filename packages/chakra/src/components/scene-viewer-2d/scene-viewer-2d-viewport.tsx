@@ -29,7 +29,6 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     labelOffsetYFactor = 1.4,
     robotLabelOffsetXFactor = 0,
     robotLabelOffsetYFactor = 2.2,
-    ...controllerOptions
   } = props;
   const {
     mapClient,
@@ -56,20 +55,20 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
   const [background, setBackground] = useState<Scene.Background | null>(null);
 
   const controllerRef = useRef<ViewportController | null>(null);
-  // The callback below runs outside the render that changed the props, so it
-  // reads them from here rather than from its own closure.
-  const optionsRef = useRef<ViewportControllerOptions>(controllerOptions);
-  optionsRef.current = controllerOptions;
+  const options = props as ViewportControllerOptions;
 
   // Initialize the controller on SVG creation: there is nothing to control
   // until the element exists. `attach` returns its own detach, which React uses
   // as the ref cleanup.
   const svgRef = useCallback(
     (node: SVGSVGElement) => {
-      controllerRef.current ??= new ViewportController(zoomHandlerRef.current);
-      controllerRef.current.setOptions(optionsRef.current);
+      controllerRef.current ??= new ViewportController(
+        zoomHandlerRef.current,
+        options,
+      );
       return controllerRef.current.attach(node);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [zoomHandlerRef],
   );
 
