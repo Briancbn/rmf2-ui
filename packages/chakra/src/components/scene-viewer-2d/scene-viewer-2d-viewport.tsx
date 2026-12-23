@@ -1,32 +1,21 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, chakra } from '@chakra-ui/react';
 import type { SiteMap, Scene } from '@rmf2-ui/data';
 import { useSceneViewer2DViewport } from './use-scene-viewer-2d';
 import { ViewportController } from './viewport-controller';
+import type { ViewportControllerOptions } from './viewport-controller';
 
-export interface SceneViewer2DViewportProps {
+/**
+ * The camera options belong to the controller, which documents them and fills
+ * in its own defaults; the rest are drawn here.
+ */
+export interface SceneViewer2DViewportProps extends ViewportControllerOptions {
   /** Index of the initial layout to display. Defaults to 0. */
   initialLayoutIndex?: number;
-  /** Node radius as a fraction of viewBox width. */
-  nodeRadiusFrac?: number;
-  /** Edge stroke width as a fraction of viewBox width. */
-  edgeWidthFrac?: number;
-  /** Label font size as a fraction of viewBox width. */
-  labelSizeFrac?: number;
-  /** Max node radius relative to median edge length. Limits node size on dense maps. */
-  nodeRadiusToEdgeLengthMaxRatio?: number;
-  /** Zoom factor per mouse wheel tick. */
-  wheelFactor?: number;
-  /** Pixel distance before a mouse press is treated as a pan. */
-  dragThreshold?: number;
-  /** Padding around the map bounds on fit, as a fraction of the larger dimension. */
-  fitPadding?: number;
   /** Node label horizontal offset as a multiple of node radius. */
   labelOffsetXFactor?: number;
   /** Node label vertical offset as a multiple of node radius. */
   labelOffsetYFactor?: number;
-  /** Robot body radius as a multiple of the node radius. */
-  robotBaseSizeFactor?: number;
   /** Robot label horizontal offset as a multiple of robot radius. */
   robotLabelOffsetXFactor?: number;
   /** Robot label vertical offset as a multiple of robot radius. */
@@ -36,18 +25,11 @@ export interface SceneViewer2DViewportProps {
 export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
   const {
     initialLayoutIndex = 0,
-    nodeRadiusFrac = 0.012,
-    edgeWidthFrac = 0.004,
-    labelSizeFrac = 0.021,
-    nodeRadiusToEdgeLengthMaxRatio = 0.1,
-    wheelFactor = 1.1,
-    dragThreshold = 4,
-    fitPadding = 0.02,
     labelOffsetXFactor = 0,
     labelOffsetYFactor = 1.4,
-    robotBaseSizeFactor = 1.5,
     robotLabelOffsetXFactor = 0,
     robotLabelOffsetYFactor = 2.2,
+    ...controllerOptions
   } = props;
   const {
     mapClient,
@@ -73,34 +55,23 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
 
   const [background, setBackground] = useState<Scene.Background | null>(null);
 
-  const zoomHandler = zoomHandlerRef.current;
   const controllerRef = useRef<ViewportController | null>(null);
-  controllerRef.current ??= new ViewportController(zoomHandler, {
-    nodeRadiusFrac,
-    edgeWidthFrac,
-    labelSizeFrac,
-    nodeRadiusToEdgeLengthMaxRatio,
-    wheelFactor,
-    dragThreshold,
-    fitPadding,
-    robotBaseSizeFactor,
-  });
-  const controller = controllerRef.current;
+  // The callback below runs outside the render that changed the props, so it
+  // reads them from here rather than from its own closure.
+  const optionsRef = useRef<ViewportControllerOptions>(controllerOptions);
+  optionsRef.current = controllerOptions;
 
-  // No dependency list: the controller reads these on its next gesture, so they
-  // only have to be current by the end of the render that changed them.
-  useEffect(() => {
-    controller.setOptions({
-      nodeRadiusFrac,
-      edgeWidthFrac,
-      labelSizeFrac,
-      nodeRadiusToEdgeLengthMaxRatio,
-      wheelFactor,
-      dragThreshold,
-      fitPadding,
-      robotBaseSizeFactor,
-    });
-  });
+  // Initialize the controller on SVG creation: there is nothing to control
+  // until the element exists. `attach` returns its own detach, which React uses
+  // as the ref cleanup.
+  const svgRef = useCallback(
+    (node: SVGSVGElement) => {
+      controllerRef.current ??= new ViewportController(zoomHandlerRef.current);
+      controllerRef.current.setOptions(optionsRef.current);
+      return controllerRef.current.attach(node);
+    },
+    [zoomHandlerRef],
+  );
 
   const layout =
     lifData?.layouts.find((l) => l.layoutId === currentLayoutId) ?? null;
@@ -163,28 +134,27 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
   }, [sceneClient]);
 
   useEffect(() => {
-    controller.zoomTo(targetZoom);
-  }, [controller, targetZoom]);
+    controllerRef.current?.zoomTo(targetZoom);
+  }, [targetZoom]);
 
   // Frames the layout when it loads, and again whenever it is switched.
   useEffect(() => {
-    if (layout) controller.fitToLayout(layout);
-  }, [controller, layout]);
+    if (layout) controllerRef.current?.fitToLayout(layout);
+  }, [layout]);
 
   // Fitting is a command, not state: the controls call `fit('map')` and this
   // runs, so pressing "Fit" again after panning refits again.
   useEffect(() => {
-    if (!layout) return;
-    return zoomHandler.registerFitMode('map', () =>
+    const controller = controllerRef.current;
+    if (!controller || !layout) return;
+    return zoomHandlerRef.current.registerFitMode('map', () =>
       controller.fitToLayout(layout),
     );
-  }, [controller, zoomHandler, layout]);
+  }, [zoomHandlerRef, layout]);
 
   const nodeById = new Map((layout?.nodes ?? []).map((n) => [n.nodeId, n]));
 
   void setCurrentLayoutId;
-
-  const { x: vx, y: vy, w: vw, h: vh } = controller.getView();
 
   return (
     <Box
@@ -206,12 +176,11 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
         _dark={{ filter: 'invert(1)' }}
       />
       <chakra.svg
-        ref={controller.attach}
+        ref={svgRef}
         width="100%"
         height="100%"
-        viewBox={`${vx} ${vy} ${vw} ${vh}`}
         preserveAspectRatio="xMidYMid meet"
-        onMouseDown={controller.startPan}
+        onMouseDown={(e) => controllerRef.current?.startPan(e)}
         aria-hidden
         fontWeight="semibold"
         letterSpacing="normal"
@@ -406,7 +375,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
                 key={robot.robotId}
                 transform={`translate(${robot.x}, ${-robot.y})`}
                 onClick={() =>
-                  !controller.didPan() &&
+                  !controllerRef.current?.didPan() &&
                   setSelectedRobotId(isSelected ? null : robot.robotId)
                 }
                 style={{ cursor: 'pointer' }}

@@ -72,23 +72,40 @@ export function fitView(layout: SiteMap.LifLayout, padding: number): View {
 }
 
 export interface ViewportControllerOptions {
-  /** Node radius as a fraction of viewBox width. */
-  nodeRadiusFrac: number;
-  /** Edge stroke width as a fraction of viewBox width. */
-  edgeWidthFrac: number;
-  /** Label font size as a fraction of viewBox width. */
-  labelSizeFrac: number;
-  /** Max node radius relative to median edge length. */
-  nodeRadiusToEdgeLengthMaxRatio: number;
-  /** Zoom factor per mouse wheel tick. */
-  wheelFactor: number;
-  /** Pixel distance before a mouse press is treated as a pan. */
-  dragThreshold: number;
-  /** Padding around the map bounds on fit, as a fraction of the larger dimension. */
-  fitPadding: number;
-  /** Robot body radius as a multiple of the node radius. */
-  robotBaseSizeFactor: number;
+  /** Node radius as a fraction of viewBox width. Defaults to 0.012. */
+  nodeRadiusFrac?: number;
+  /** Edge stroke width as a fraction of viewBox width. Defaults to 0.004. */
+  edgeWidthFrac?: number;
+  /** Label font size as a fraction of viewBox width. Defaults to 0.021. */
+  labelSizeFrac?: number;
+  /**
+   * Max node radius relative to median edge length, which limits node size on
+   * dense maps. Defaults to 0.1.
+   */
+  nodeRadiusToEdgeLengthMaxRatio?: number;
+  /** Zoom factor per mouse wheel tick. Defaults to 1.1. */
+  wheelFactor?: number;
+  /** Pixel distance before a mouse press is treated as a pan. Defaults to 4. */
+  dragThreshold?: number;
+  /**
+   * Padding around the map bounds on fit, as a fraction of the larger
+   * dimension. Defaults to 0.02.
+   */
+  fitPadding?: number;
+  /** Robot body radius as a multiple of the node radius. Defaults to 1.5. */
+  robotBaseSizeFactor?: number;
 }
+
+const DEFAULT_OPTIONS: Required<ViewportControllerOptions> = {
+  nodeRadiusFrac: 0.012,
+  edgeWidthFrac: 0.004,
+  labelSizeFrac: 0.021,
+  nodeRadiusToEdgeLengthMaxRatio: 0.1,
+  wheelFactor: 1.1,
+  dragThreshold: 4,
+  fitPadding: 0.02,
+  robotBaseSizeFactor: 1.5,
+};
 
 /** Shown until a layout has loaded and been fitted. */
 const INITIAL_VIEW: View = { x: -5, y: -5, w: 10, h: 10 };
@@ -115,15 +132,15 @@ export class ViewportController {
   private wheelRaf: number | null = null;
   private panned = false;
   private zoomHandler: ZoomHandler;
-  private options: ViewportControllerOptions;
+  private options: Required<ViewportControllerOptions> = DEFAULT_OPTIONS;
 
-  constructor(zoomHandler: ZoomHandler, options: ViewportControllerOptions) {
+  constructor(
+    zoomHandler: ZoomHandler,
+    options: ViewportControllerOptions = {},
+  ) {
     this.zoomHandler = zoomHandler;
-    this.options = options;
+    this.setOptions(options);
   }
-
-  /** The current viewBox, for the component's initial render. */
-  getView = () => this.view;
 
   /**
    * Whether the press that just ended moved far enough to be a pan, in which
@@ -131,9 +148,12 @@ export class ViewportController {
    */
   didPan = () => this.panned;
 
-  /** Picks up the viewport's props after a re-render. */
-  setOptions = (options: ViewportControllerOptions) => {
-    this.options = options;
+  /**
+   * Picks up the viewport's props after a re-render. Only the options given
+   * are overwritten; the rest keep the value they already have.
+   */
+  setOptions = (options: ViewportControllerOptions = {}) => {
+    this.options = { ...this.options, ...options };
   };
 
   /**
