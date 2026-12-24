@@ -141,20 +141,16 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     controllerRef.current?.zoomTo(targetZoom);
   }, [targetZoom]);
 
-  // Frames the layout when it loads, and again whenever it is switched.
-  useEffect(() => {
-    if (currentLayoutIndex === null) return;
-    const layout = lifDataRef.current?.layouts[currentLayoutIndex];
-    if (layout) controllerRef.current?.fitToLayout(layout);
-  }, [lifDataRef, currentLayoutIndex]);
-
-  // Fitting is a command, not state: the controls call `fit('map')` and this
-  // runs, so pressing "Fit" again after panning refits again.
+  // Frames the layout when it loads, and again whenever it is switched, then
+  // leaves the same fit behind as a command: fitting is not state, so the
+  // controls call `fit('map')` and this runs again after a pan or a zoom.
   useEffect(() => {
     const controller = controllerRef.current;
     if (!controller || currentLayoutIndex === null) return;
     const layout = lifDataRef.current?.layouts[currentLayoutIndex];
     if (!layout) return;
+
+    controller.fitToLayout(layout);
     return zoomHandlerRef.current.registerFitMode('map', () =>
       controller.fitToLayout(layout),
     );
