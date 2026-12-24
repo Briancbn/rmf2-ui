@@ -48,6 +48,15 @@ export function useSceneViewer2D(props: UseSceneViewer2DProps) {
   const [loadStatus, setLoadStatus] = useState<LoadStatus>('loading');
   const [loadMessage, setLoadMessage] = useState<LoadMessage | undefined>();
 
+  // The map itself is a ref: the viewport loads it and the rest only read it,
+  // so a load should not re-render every consumer of this context. Which of its
+  // layouts is on screen is state, since that does change what is drawn, and is
+  // null until one has loaded.
+  const lifDataRef = useRef<SiteMap.LifData | null>(null);
+  const [currentLayoutIndex, setCurrentLayoutIndex] = useState<number | null>(
+    null,
+  );
+
   const zoomHandlerRef = useRef<ZoomHandler>(new ZoomHandler());
 
   const [managedRobots, setManagedRobots] = useState<Robot.State[]>([]);
@@ -94,6 +103,9 @@ export function useSceneViewer2D(props: UseSceneViewer2DProps) {
     setLoadStatus,
     loadMessage,
     setLoadMessage,
+    lifDataRef,
+    currentLayoutIndex,
+    setCurrentLayoutIndex,
     zoomHandlerRef,
     targetZoom,
     setTargetZoom,
@@ -144,6 +156,9 @@ export function useSceneViewer2DViewport() {
     robotClient,
     setLoadStatus,
     setLoadMessage,
+    lifDataRef,
+    currentLayoutIndex,
+    setCurrentLayoutIndex,
     zoomHandlerRef,
     targetZoom,
     robots,
@@ -162,6 +177,9 @@ export function useSceneViewer2DViewport() {
     robotClient,
     setLoadStatus,
     setLoadMessage,
+    lifDataRef,
+    currentLayoutIndex,
+    setCurrentLayoutIndex,
     zoomHandlerRef,
     targetZoom,
     robots,

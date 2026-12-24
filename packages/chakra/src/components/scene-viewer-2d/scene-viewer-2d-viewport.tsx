@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, chakra } from '@chakra-ui/react';
-import type { SiteMap, Scene } from '@rmf2-ui/data';
+import type { Scene } from '@rmf2-ui/data';
 import { useSceneViewer2DViewport } from './use-scene-viewer-2d';
 import { ViewportController } from './viewport-controller';
 import type { ViewportControllerOptions } from './viewport-controller';
@@ -36,6 +36,9 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     robotClient,
     setLoadStatus,
     setLoadMessage,
+    lifDataRef,
+    currentLayoutIndex,
+    setCurrentLayoutIndex,
     zoomHandlerRef,
     targetZoom,
     robots,
@@ -48,9 +51,6 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     goalInfo,
     pickNode,
   } = useSceneViewer2DViewport();
-
-  const [lifData, setLifData] = useState<SiteMap.LifData | null>(null);
-  const [currentLayoutId, setCurrentLayoutId] = useState<string | null>(null);
 
   const [background, setBackground] = useState<Scene.Background | null>(null);
 
@@ -72,11 +72,9 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     [zoomHandlerRef],
   );
 
-  const layout =
-    lifData?.layouts.find((l) => l.layoutId === currentLayoutId) ?? null;
-
   useEffect(() => {
     setLoadStatus('loading');
+    setCurrentLayoutIndex(null);
     let cancelled = false;
 
     async function load() {
@@ -94,12 +92,12 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
         }
 
         // TODO(anyone): allow controls of multiple layouts
-        const initial =
-          data.layouts[initialLayoutIndex]?.layoutId ??
-          data.layouts[0].layoutId;
+        const initial = data.layouts[initialLayoutIndex]
+          ? initialLayoutIndex
+          : 0;
 
-        setLifData(data);
-        setCurrentLayoutId(initial);
+        lifDataRef.current = data;
+        setCurrentLayoutIndex(initial);
         setLoadStatus('success');
       } catch (err) {
         if (cancelled) return;
@@ -115,7 +113,14 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     return () => {
       cancelled = true;
     };
-  }, [mapClient, initialLayoutIndex, setLoadStatus, setLoadMessage]);
+  }, [
+    mapClient,
+    initialLayoutIndex,
+    setLoadStatus,
+    setLoadMessage,
+    lifDataRef,
+    setCurrentLayoutIndex,
+  ]);
 
   useEffect(() => {
     if (!sceneClient) return;
@@ -138,22 +143,28 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
 
   // Frames the layout when it loads, and again whenever it is switched.
   useEffect(() => {
+    if (currentLayoutIndex === null) return;
+    const layout = lifDataRef.current?.layouts[currentLayoutIndex];
     if (layout) controllerRef.current?.fitToLayout(layout);
-  }, [layout]);
+  }, [lifDataRef, currentLayoutIndex]);
 
   // Fitting is a command, not state: the controls call `fit('map')` and this
   // runs, so pressing "Fit" again after panning refits again.
   useEffect(() => {
     const controller = controllerRef.current;
-    if (!controller || !layout) return;
+    if (!controller || currentLayoutIndex === null) return;
+    const layout = lifDataRef.current?.layouts[currentLayoutIndex];
+    if (!layout) return;
     return zoomHandlerRef.current.registerFitMode('map', () =>
       controller.fitToLayout(layout),
     );
-  }, [zoomHandlerRef, layout]);
+  }, [zoomHandlerRef, lifDataRef, currentLayoutIndex]);
 
+  const layout =
+    currentLayoutIndex === null
+      ? null
+      : lifDataRef.current?.layouts[currentLayoutIndex];
   const nodeById = new Map((layout?.nodes ?? []).map((n) => [n.nodeId, n]));
-
-  void setCurrentLayoutId;
 
   return (
     <Box
@@ -288,7 +299,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
           );
         })}
 
-        {currentLayoutId != null &&
+        {currentLayoutIndex != null &&
           robots.map((robot) => {
             if (robot.nodeStates.length === 0) return null;
             const ORDER_COLOR = robotClient.getRobotColor(robot.robotId);
@@ -363,7 +374,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
             );
           })}
 
-        {currentLayoutId != null &&
+        {currentLayoutIndex != null &&
           robots.map((robot) => {
             if (robot.x == null || robot.y == null) return null;
             const color = robotClient.getRobotColor(robot.robotId);
@@ -418,7 +429,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
             );
           })}
 
-        {currentLayoutId != null &&
+        {currentLayoutIndex != null &&
           Object.entries(plansByRobotRef.current.byRobot).map(
             ([robotId, waypoints]) => {
               if (waypoints.length === 0) return null;
