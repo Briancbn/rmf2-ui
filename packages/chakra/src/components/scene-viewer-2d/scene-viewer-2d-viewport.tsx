@@ -1,0 +1,519 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Box, chakra } from '@chakra-ui/react';
+import type { Scene } from '@rmf2-ui/data';
+import { useSceneViewer2DViewport } from './use-scene-viewer-2d';
+import { ViewportController } from './viewport-controller';
+import type { ViewportControllerOptions } from './viewport-controller';
+
+/**
+ * The camera options belong to the controller, which documents them and fills
+ * in its own defaults; the rest are drawn here.
+ */
+export interface SceneViewer2DViewportProps extends ViewportControllerOptions {
+  /** Index of the initial layout to display. Defaults to 0. */
+  initialLayoutIndex?: number;
+  /** Node label horizontal offset as a multiple of node radius. */
+  labelOffsetXFactor?: number;
+  /** Node label vertical offset as a multiple of node radius. */
+  labelOffsetYFactor?: number;
+  /** Robot label horizontal offset as a multiple of robot radius. */
+  robotLabelOffsetXFactor?: number;
+  /** Robot label vertical offset as a multiple of robot radius. */
+  robotLabelOffsetYFactor?: number;
+}
+
+export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
+  const {
+    initialLayoutIndex = 0,
+    labelOffsetXFactor = 0,
+    labelOffsetYFactor = 1.4,
+    robotLabelOffsetXFactor = 0,
+    robotLabelOffsetYFactor = 2.2,
+  } = props;
+  const {
+    mapClient,
+    sceneClient,
+    robotClient,
+    setLoadStatus,
+    setLoadMessage,
+    lifDataRef,
+    currentLayoutIndex,
+    setCurrentLayoutIndex,
+    zoomHandlerRef,
+    targetZoom,
+    robots,
+    selectedRobotId,
+    setSelectedRobotId,
+    plansByRobotRef,
+    planStep,
+    planDataRevision: _planDataRevision,
+    planModeActive,
+    goalInfo,
+    pickNode,
+  } = useSceneViewer2DViewport();
+
+  const [background, setBackground] = useState<Scene.Background | null>(null);
+
+  const controllerRef = useRef<ViewportController | null>(null);
+  const options = props as ViewportControllerOptions;
+
+  // Initialize the controller on SVG creation: there is nothing to control
+  // until the element exists. `attach` returns its own detach, which React uses
+  // as the ref cleanup.
+  const svgRef = useCallback(
+    (node: SVGSVGElement) => {
+      controllerRef.current ??= new ViewportController(
+        zoomHandlerRef.current,
+        options,
+      );
+      return controllerRef.current.attach(node);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [zoomHandlerRef],
+  );
+
+  useEffect(() => {
+    setLoadStatus('loading');
+    setCurrentLayoutIndex(null);
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const data = await mapClient.getMapData();
+        if (cancelled) return;
+
+        if (data.layouts.length === 0) {
+          setLoadStatus('error');
+          setLoadMessage({
+            title: 'No layouts',
+            description: 'The map contains no layouts.',
+          });
+          return;
+        }
+
+        // TODO(anyone): allow controls of multiple layouts
+        const initial = data.layouts[initialLayoutIndex]
+          ? initialLayoutIndex
+          : 0;
+
+        lifDataRef.current = data;
+        setCurrentLayoutIndex(initial);
+        setLoadStatus('success');
+      } catch (err) {
+        if (cancelled) return;
+        setLoadStatus('error');
+        setLoadMessage({
+          title: 'Failed to load map',
+          description: err instanceof Error ? err.message : 'Unknown error',
+        });
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    mapClient,
+    initialLayoutIndex,
+    setLoadStatus,
+    setLoadMessage,
+    lifDataRef,
+    setCurrentLayoutIndex,
+  ]);
+
+  useEffect(() => {
+    if (!sceneClient) return;
+    let cancelled = false;
+
+    const load = async () => {
+      const bg = await sceneClient.getBackground();
+      if (!cancelled) setBackground(bg);
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [sceneClient]);
+
+  useEffect(() => {
+    controllerRef.current?.zoomTo(targetZoom);
+  }, [targetZoom]);
+
+  // Frames the layout when it loads, and again whenever it is switched.
+  useEffect(() => {
+    if (currentLayoutIndex === null) return;
+    const layout = lifDataRef.current?.layouts[currentLayoutIndex];
+    if (layout) controllerRef.current?.fitToLayout(layout);
+  }, [lifDataRef, currentLayoutIndex]);
+
+  // Fitting is a command, not state: the controls call `fit('map')` and this
+  // runs, so pressing "Fit" again after panning refits again.
+  useEffect(() => {
+    const controller = controllerRef.current;
+    if (!controller || currentLayoutIndex === null) return;
+    const layout = lifDataRef.current?.layouts[currentLayoutIndex];
+    if (!layout) return;
+    return zoomHandlerRef.current.registerFitMode('map', () =>
+      controller.fitToLayout(layout),
+    );
+  }, [zoomHandlerRef, lifDataRef, currentLayoutIndex]);
+
+  const layout =
+    currentLayoutIndex === null
+      ? null
+      : lifDataRef.current?.layouts[currentLayoutIndex];
+  const nodeById = new Map((layout?.nodes ?? []).map((n) => [n.nodeId, n]));
+
+  return (
+    <Box
+      position="relative"
+      w="100%"
+      h="100%"
+      overflow="hidden"
+      borderWidth="1px"
+      borderRadius="lg"
+    >
+      <Box
+        position="absolute"
+        inset={0}
+        bg={
+          background?.type === 'color'
+            ? background.color
+            : { base: 'white', _dark: 'black' }
+        }
+        _dark={{ filter: 'invert(1)' }}
+      />
+      <chakra.svg
+        ref={svgRef}
+        width="100%"
+        height="100%"
+        preserveAspectRatio="xMidYMid meet"
+        onMouseDown={(e) => controllerRef.current?.startPan(e)}
+        aria-hidden
+        fontWeight="semibold"
+        letterSpacing="normal"
+        color="gray.500"
+        style={{
+          display: 'block',
+          position: 'relative',
+          touchAction: 'none',
+        }}
+      >
+        {background?.type === 'image' && (
+          // The filter sits on a wrapping group: `width`/`height` here are
+          // SVG user-space units, and Chakra would read them as size tokens.
+          <chakra.g filter={{ base: 'none', _dark: 'invert(1)' }}>
+            <image
+              href={background.imageUrl}
+              x={background.offset.x}
+              y={-background.offset.y}
+              width={background.scale}
+              height={background.scale}
+              transform={`rotate(${-background.rotation}, ${background.offset.x}, ${-background.offset.y})`}
+              preserveAspectRatio="none"
+            />
+          </chakra.g>
+        )}
+
+        {(layout?.edges ?? []).map((edge) => {
+          const a = nodeById.get(edge.startNodeId);
+          const b = nodeById.get(edge.endNodeId);
+          if (!a || !b) return null;
+          return (
+            <line
+              key={edge.edgeId}
+              x1={a.nodePosition.x}
+              y1={-a.nodePosition.y}
+              x2={b.nodePosition.x}
+              y2={-b.nodePosition.y}
+              stroke="currentColor"
+              strokeOpacity={0.25}
+              style={{ strokeWidth: 'var(--edge-width)' }}
+            />
+          );
+        })}
+
+        {(layout?.nodes ?? []).map((node) => {
+          const ownerEntry = Object.entries(goalInfo.goals).find(
+            ([, g]) => g === node.nodeId,
+          );
+          const ownerRobotId = ownerEntry?.[0] ?? null;
+          const goalColor = ownerRobotId
+            ? robotClient.getRobotColor(ownerRobotId)
+            : null;
+          const isArmedGoal =
+            goalInfo.armedRobotId != null &&
+            goalInfo.goals[goalInfo.armedRobotId] === node.nodeId;
+          return (
+            <g
+              key={node.nodeId}
+              onClick={planModeActive ? () => pickNode(node.nodeId) : undefined}
+              style={{ cursor: planModeActive ? 'crosshair' : undefined }}
+            >
+              {isArmedGoal && (
+                <circle
+                  cx={node.nodePosition.x}
+                  cy={-node.nodePosition.y}
+                  style={
+                    {
+                      r: 'calc(2.4 * var(--node-radius))',
+                    } as React.CSSProperties
+                  }
+                  fill={goalColor ?? undefined}
+                  opacity={0.3}
+                />
+              )}
+              {goalColor && (
+                <circle
+                  cx={node.nodePosition.x}
+                  cy={-node.nodePosition.y}
+                  style={
+                    {
+                      r: 'calc(1.8 * var(--node-radius))',
+                    } as React.CSSProperties
+                  }
+                  fill="currentColor"
+                  opacity={0.35}
+                />
+              )}
+              <circle
+                cx={node.nodePosition.x}
+                cy={-node.nodePosition.y}
+                style={{ r: 'var(--node-radius)' } as React.CSSProperties}
+                fill={goalColor ?? 'currentColor'}
+              />
+              <text
+                x={node.nodePosition.x}
+                y={-node.nodePosition.y}
+                style={{
+                  transform: `translate(calc(${labelOffsetXFactor} * var(--node-radius)), calc(${-labelOffsetYFactor} * var(--node-radius)))`,
+                }}
+                textAnchor="middle"
+                fill="currentColor"
+              >
+                {node.nodeId}
+              </text>
+            </g>
+          );
+        })}
+
+        {currentLayoutIndex != null &&
+          robots.map((robot) => {
+            if (robot.nodeStates.length === 0) return null;
+            const ORDER_COLOR = robotClient.getRobotColor(robot.robotId);
+            const sorted = [...robot.nodeStates].sort(
+              (a, b) => a.sequenceId - b.sequenceId,
+            );
+            const startX =
+              robot.x ?? nodeById.get(robot.lastNodeId ?? '')?.nodePosition.x;
+            const startY =
+              robot.y ?? nodeById.get(robot.lastNodeId ?? '')?.nodePosition.y;
+            const points: Array<{ x: number; y: number; released: boolean }> =
+              [];
+            if (startX != null && startY != null) {
+              points.push({ x: startX, y: startY, released: true });
+            }
+            for (const ns of sorted) {
+              const layoutPos = nodeById.get(ns.nodeId)?.nodePosition;
+              const pos =
+                layoutPos ??
+                (ns.position ? { x: ns.position[0], y: ns.position[1] } : null);
+              if (pos)
+                points.push({ x: pos.x, y: pos.y, released: ns.released });
+            }
+            if (points.length < 2) return null;
+            const releasedPts = points.filter((p) => p.released);
+            const horizonPts = points.filter((p) => !p.released);
+            const toPoints = (pts: typeof points) =>
+              pts.map((p) => `${p.x},${-p.y}`).join(' ');
+            return (
+              <g key={`order-${robot.robotId}`} opacity={1}>
+                {releasedPts.length >= 2 && (
+                  <polyline
+                    points={toPoints(releasedPts)}
+                    fill="none"
+                    stroke={ORDER_COLOR}
+                    style={{ strokeWidth: 'calc(1.5 * var(--edge-width))' }}
+                  />
+                )}
+                {horizonPts.length >= 2 && (
+                  <polyline
+                    points={toPoints(horizonPts)}
+                    fill="none"
+                    stroke={ORDER_COLOR}
+                    strokeDasharray="4 4"
+                    style={{ strokeWidth: 'calc(1.5 * var(--edge-width))' }}
+                  />
+                )}
+                {sorted.map((ns) => {
+                  const layoutPos = nodeById.get(ns.nodeId)?.nodePosition;
+                  const pos =
+                    layoutPos ??
+                    (ns.position
+                      ? { x: ns.position[0], y: ns.position[1] }
+                      : null);
+                  if (!pos) return null;
+                  return (
+                    <circle
+                      key={ns.nodeId}
+                      cx={pos.x}
+                      cy={-pos.y}
+                      style={
+                        {
+                          r: `calc(0.6 * var(--node-radius))`,
+                          opacity: ns.released ? 1 : 0.5,
+                        } as React.CSSProperties
+                      }
+                      fill={ORDER_COLOR}
+                    />
+                  );
+                })}
+              </g>
+            );
+          })}
+
+        {currentLayoutIndex != null &&
+          robots.map((robot) => {
+            if (robot.x == null || robot.y == null) return null;
+            const color = robotClient.getRobotColor(robot.robotId);
+            const isSelected = robot.robotId === selectedRobotId;
+            const headingDeg = -((robot.theta ?? 0) * 180) / Math.PI;
+            return (
+              <g
+                key={robot.robotId}
+                transform={`translate(${robot.x}, ${-robot.y})`}
+                onClick={() =>
+                  !controllerRef.current?.didPan() &&
+                  setSelectedRobotId(isSelected ? null : robot.robotId)
+                }
+                style={{ cursor: 'pointer' }}
+              >
+                {isSelected && (
+                  <circle
+                    style={
+                      {
+                        r: 'var(--robot-radius)',
+                        strokeWidth: 'calc(0.12 * var(--robot-radius))',
+                        strokeOpacity: '0.8',
+                      } as React.CSSProperties
+                    }
+                    fill="none"
+                    stroke={color}
+                  />
+                )}
+                <circle
+                  style={{ r: 'var(--robot-radius)' } as React.CSSProperties}
+                  fill={color}
+                  opacity={0.25}
+                />
+                <g
+                  style={{
+                    transform: `rotate(${headingDeg}deg) scale(var(--robot-scale))`,
+                  }}
+                >
+                  <polygon points="1.5,0 -1.2,0.8 -1.2,-0.8" fill={color} />
+                </g>
+                <text
+                  textAnchor="middle"
+                  fill={color}
+                  fontWeight={700}
+                  style={{
+                    transform: `translate(calc(${robotLabelOffsetXFactor} * var(--robot-radius)), calc(${-robotLabelOffsetYFactor} * var(--robot-radius)))`,
+                  }}
+                >
+                  {robot.robotId}
+                </text>
+              </g>
+            );
+          })}
+
+        {currentLayoutIndex != null &&
+          Object.entries(plansByRobotRef.current.byRobot).map(
+            ([robotId, waypoints]) => {
+              if (waypoints.length === 0) return null;
+              const PLAN_COLOR = robotClient.getRobotColor(robotId);
+              const clampedStep = Math.min(planStep, waypoints.length - 1);
+              const nodePos = (wp: (typeof waypoints)[number]) => {
+                const n = nodeById.get(wp.name);
+                return n ? { x: n.nodePosition.x, y: -n.nodePosition.y } : null;
+              };
+              const toSvgPt = (wp: (typeof waypoints)[number]) => {
+                const p = nodePos(wp);
+                return p ? `${p.x},${p.y}` : null;
+              };
+              const allPts = waypoints.map(toSvgPt).filter(Boolean).join(' ');
+              const reachedPts = waypoints
+                .slice(0, clampedStep + 1)
+                .map(toSvgPt)
+                .filter(Boolean)
+                .join(' ');
+              const ghost = waypoints[clampedStep];
+              const ghostPos = ghost ? nodePos(ghost) : null;
+              return (
+                <g key={`plan-${robotId}`}>
+                  <polyline
+                    points={allPts}
+                    fill="none"
+                    stroke={PLAN_COLOR}
+                    opacity={0.2}
+                    strokeDasharray="8 4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{ strokeWidth: 'calc(6 * var(--edge-width))' }}
+                  />
+                  {clampedStep > 0 && (
+                    <polyline
+                      points={reachedPts}
+                      fill="none"
+                      stroke={PLAN_COLOR}
+                      opacity={0.55}
+                      strokeDasharray="8 4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      style={{ strokeWidth: 'calc(6 * var(--edge-width))' }}
+                    />
+                  )}
+                  {waypoints.map((wp, wi) => {
+                    const p = nodePos(wp);
+                    if (!p) return null;
+                    return (
+                      <rect
+                        key={wi}
+                        x={p.x}
+                        y={p.y}
+                        fill={PLAN_COLOR}
+                        opacity={wi <= clampedStep ? 0.9 : 0.3}
+                        style={
+                          {
+                            width: 'calc(0.8 * var(--node-radius))',
+                            height: 'calc(0.8 * var(--node-radius))',
+                            transform: `translate(calc(-0.4 * var(--node-radius)), calc(-0.4 * var(--node-radius))) rotate(45deg)`,
+                            transformOrigin: `${p.x}px ${p.y}px`,
+                          } as React.CSSProperties
+                        }
+                      />
+                    );
+                  })}
+                  {ghostPos && (
+                    <circle
+                      cx={ghostPos.x}
+                      cy={ghostPos.y}
+                      fill={PLAN_COLOR}
+                      opacity={0.55}
+                      style={
+                        {
+                          r: `calc(1.2 * var(--node-radius))`,
+                        } as React.CSSProperties
+                      }
+                    />
+                  )}
+                </g>
+              );
+            },
+          )}
+      </chakra.svg>
+    </Box>
+  );
+}
