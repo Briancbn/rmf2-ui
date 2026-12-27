@@ -1,35 +1,55 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, chakra } from '@chakra-ui/react';
-import type { Scene } from '@rmf2-ui/data';
+import type { Scene, SiteMap } from '@rmf2-ui/data';
 import { useSceneViewer2DViewport } from './use-scene-viewer-2d';
-import { ViewportController } from './viewport-controller';
-import type { ViewportControllerOptions } from './viewport-controller';
+import { SceneRenderer } from './scene-renderer';
+import type {
+  Location,
+  SceneEffect,
+  SceneMarker,
+  ScenePath,
+  SceneRendererOptions,
+} from './scene-renderer';
 
 /**
- * The camera options belong to the controller, which documents them and fills
- * in its own defaults; the rest are drawn here.
+ * Bottom to top. Goal effects go under the node dots, which is where a ring
+ * belongs, and plans go over the robots so a route stays readable under one.
  */
-export interface SceneViewer2DViewportProps extends ViewportControllerOptions {
+const LAYERS = [
+  'background',
+  'edges',
+  'goals',
+  'nodes',
+  'orders',
+  'robots',
+  'plans',
+];
+
+/** The layers "fit" frames: the map itself, not what is moving over it. */
+const MAP_LAYERS = ['edges', 'nodes'];
+
+/**
+ * The drawing options belong to the renderer, which documents them and fills
+ * in its own defaults.
+ */
+export interface SceneViewer2DViewportProps extends SceneRendererOptions {
   /** Index of the initial layout to display. Defaults to 0. */
   initialLayoutIndex?: number;
-  /** Node label horizontal offset as a multiple of node radius. */
-  labelOffsetXFactor?: number;
-  /** Node label vertical offset as a multiple of node radius. */
-  labelOffsetYFactor?: number;
-  /** Robot label horizontal offset as a multiple of robot radius. */
-  robotLabelOffsetXFactor?: number;
-  /** Robot label vertical offset as a multiple of robot radius. */
-  robotLabelOffsetYFactor?: number;
+}
+
+/** The positions of `layout`'s nodes, by id. Empty when nothing is loaded. */
+function nodePositions(
+  lifData: SiteMap.LifData | null,
+  layoutIndex: number | null,
+) {
+  const layout = layoutIndex === null ? null : lifData?.layouts[layoutIndex];
+  return new Map<string, Location>(
+    (layout?.nodes ?? []).map((node) => [node.nodeId, node.nodePosition]),
+  );
 }
 
 export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
-  const {
-    initialLayoutIndex = 0,
-    labelOffsetXFactor = 0,
-    labelOffsetYFactor = 1.4,
-    robotLabelOffsetXFactor = 0,
-    robotLabelOffsetYFactor = 2.2,
-  } = props;
+  const { initialLayoutIndex = 0 } = props;
   const {
     mapClient,
     sceneClient,
@@ -46,7 +66,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
     setSelectedRobotId,
     plansByRobotRef,
     planStep,
-    planDataRevision: _planDataRevision,
+    planDataRevision,
     planModeActive,
     goalInfo,
     pickNode,
@@ -54,19 +74,24 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
 
   const [background, setBackground] = useState<Scene.Background | null>(null);
 
-  const controllerRef = useRef<ViewportController | null>(null);
-  const options = props as ViewportControllerOptions;
+  const rendererRef = useRef<SceneRenderer | null>(null);
+  const options = props as SceneRendererOptions;
 
-  // Initialize the controller on SVG creation: there is nothing to control
-  // until the element exists. `attach` returns its own detach, which React uses
-  // as the ref cleanup.
-  const svgRef = useCallback(
-    (node: SVGSVGElement) => {
-      controllerRef.current ??= new ViewportController(
-        zoomHandlerRef.current,
-        options,
-      );
-      return controllerRef.current.attach(node);
+  // Initialize the renderer on container creation: it draws the scene and
+  // works the camera, and owns every element inside the container.
+  const containerRef = useCallback(
+    (node: HTMLDivElement) => {
+      const renderer = new SceneRenderer({
+        container: node,
+        zoomHandler: zoomHandlerRef.current,
+        ...options,
+      });
+      renderer.renderLayers(LAYERS);
+      rendererRef.current = renderer;
+      return () => {
+        renderer.destroy();
+        rendererRef.current = null;
+      };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [zoomHandlerRef],
@@ -138,29 +163,310 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
   }, [sceneClient]);
 
   useEffect(() => {
-    controllerRef.current?.zoomTo(targetZoom);
+    rendererRef.current?.setLayer(
+      'background',
+      background?.type === 'image'
+        ? {
+            pickable: false,
+            components: [
+              {
+                kind: 'image',
+                id: 'background',
+                href: background.imageUrl,
+                position: background.offset,
+                size: background.scale,
+                rotation: background.rotation,
+              },
+            ],
+          }
+        : {},
+    );
+  }, [background]);
+
+  useEffect(() => {
+    const nodeById = nodePositions(lifDataRef.current, currentLayoutIndex);
+    const layout =
+      currentLayoutIndex === null
+        ? null
+        : lifDataRef.current?.layouts[currentLayoutIndex];
+
+    rendererRef.current?.setLayer('edges', {
+      pickable: false,
+      edges: (layout?.edges ?? []).flatMap((edge) => {
+        const start = nodeById.get(edge.startNodeId);
+        const end = nodeById.get(edge.endNodeId);
+        if (!start || !end) return [];
+        return [{ id: edge.edgeId, start, end, opacity: 0.25 }];
+      }),
+    });
+  }, [lifDataRef, currentLayoutIndex]);
+
+  // A node wears the colour of the robot whose goal it is, so this is redrawn
+  // when the goals change as well as when the layout does.
+  useEffect(() => {
+    const nodeById = nodePositions(lifDataRef.current, currentLayoutIndex);
+    const goalColors = new Map(
+      Object.entries(goalInfo.goals).map(([robotId, nodeId]) => [
+        nodeId,
+        robotClient.getRobotColor(robotId),
+      ]),
+    );
+
+    rendererRef.current?.setLayer('nodes', {
+      cursor: planModeActive ? 'crosshair' : undefined,
+      nodes: [...nodeById].map(([nodeId, position]) => ({
+        id: nodeId,
+        position,
+        label: nodeId,
+        color: goalColors.get(nodeId),
+      })),
+    });
+  }, [lifDataRef, currentLayoutIndex, goalInfo, planModeActive, robotClient]);
+
+  useEffect(() => {
+    const nodeById = nodePositions(lifDataRef.current, currentLayoutIndex);
+
+    rendererRef.current?.setLayer('goals', {
+      pickable: false,
+      effects: Object.entries(goalInfo.goals).flatMap(([robotId, nodeId]) => {
+        const position = nodeById.get(nodeId);
+        if (!position) return [];
+        const effects: SceneEffect[] = [];
+        if (robotId === goalInfo.armedRobotId) {
+          effects.push({
+            id: `${robotId}-armed`,
+            position,
+            size: 2.4,
+            fill: robotClient.getRobotColor(robotId),
+            opacity: 0.3,
+          });
+        }
+        effects.push({
+          id: `${robotId}-goal`,
+          position,
+          size: 1.8,
+          opacity: 0.35,
+        });
+        return effects;
+      }),
+    });
+  }, [lifDataRef, currentLayoutIndex, goalInfo, robotClient]);
+
+  // The route each robot was given: solid where the order is released, dashed
+  // for the horizon it has not been cleared into yet.
+  useEffect(() => {
+    if (currentLayoutIndex === null) {
+      rendererRef.current?.clearLayer('orders');
+      return;
+    }
+
+    const nodeById = nodePositions(lifDataRef.current, currentLayoutIndex);
+    const paths: ScenePath[] = [];
+    const effects: SceneEffect[] = [];
+
+    for (const robot of robots) {
+      if (robot.nodeStates.length === 0) continue;
+      const color = robotClient.getRobotColor(robot.robotId);
+      const sorted = [...robot.nodeStates].sort(
+        (a, b) => a.sequenceId - b.sequenceId,
+      );
+
+      const startX = robot.x ?? nodeById.get(robot.lastNodeId ?? '')?.x;
+      const startY = robot.y ?? nodeById.get(robot.lastNodeId ?? '')?.y;
+      const points: Array<Location & { released: boolean }> = [];
+      if (startX != null && startY != null) {
+        points.push({ x: startX, y: startY, released: true });
+      }
+
+      for (const state of sorted) {
+        const position =
+          nodeById.get(state.nodeId) ??
+          (state.position
+            ? { x: state.position[0], y: state.position[1] }
+            : null);
+        if (!position) continue;
+        points.push({ ...position, released: state.released });
+        effects.push({
+          id: `${robot.robotId}-${state.sequenceId}`,
+          position,
+          size: 0.6,
+          fill: color,
+          opacity: state.released ? 1 : 0.5,
+        });
+      }
+      if (points.length < 2) continue;
+
+      const width = 0.5;
+      const released = points.filter((p) => p.released);
+      const horizon = points.filter((p) => !p.released);
+      if (released.length >= 2) {
+        paths.push({
+          kind: 'path',
+          id: `${robot.robotId}-released`,
+          points: released,
+          color,
+          width,
+        });
+      }
+      if (horizon.length >= 2) {
+        paths.push({
+          kind: 'path',
+          id: `${robot.robotId}-horizon`,
+          points: horizon,
+          color,
+          width,
+          dash: '4 4',
+        });
+      }
+    }
+
+    rendererRef.current?.setLayer('orders', {
+      pickable: false,
+      components: paths,
+      effects,
+    });
+  }, [lifDataRef, currentLayoutIndex, robots, robotClient]);
+
+  // Robot states come from their own subscription, which does not wait for the
+  // map, and their positions are theirs rather than the layout's. Nothing is
+  // drawn until a layout has loaded: the camera is only fitted then, so a
+  // marker drawn before it sits at an arbitrary scale behind the loading
+  // overlay and jumps once the map arrives. The routes above are the same.
+  useEffect(() => {
+    if (currentLayoutIndex === null) {
+      rendererRef.current?.clearLayer('robots');
+      return;
+    }
+
+    const markers: SceneMarker[] = [];
+    for (const robot of robots) {
+      if (robot.x == null || robot.y == null) continue;
+      markers.push({
+        kind: 'marker',
+        id: robot.robotId,
+        position: { x: robot.x, y: robot.y },
+        heading: robot.theta ?? 0,
+        color: robotClient.getRobotColor(robot.robotId),
+        label: robot.robotId,
+        selected: robot.robotId === selectedRobotId,
+      });
+    }
+    rendererRef.current?.setLayer('robots', { components: markers });
+  }, [currentLayoutIndex, robots, selectedRobotId, robotClient]);
+
+  // The plan being scrubbed through: the whole route faintly, the part walked
+  // so far over it, and a ghost at the step in hand.
+  useEffect(() => {
+    const nodeById = nodePositions(lifDataRef.current, currentLayoutIndex);
+    const paths: ScenePath[] = [];
+    const effects: SceneEffect[] = [];
+
+    for (const [robotId, waypoints] of Object.entries(
+      plansByRobotRef.current.byRobot,
+    )) {
+      if (waypoints.length === 0) continue;
+      const color = robotClient.getRobotColor(robotId);
+      const step = Math.min(planStep, waypoints.length - 1);
+      const positions = waypoints.map((wp) => nodeById.get(wp.name));
+      const route = positions.filter((position) => position !== undefined);
+      if (route.length === 0) continue;
+
+      const width = 2;
+      paths.push({
+        kind: 'path',
+        id: `${robotId}-plan`,
+        points: route,
+        color,
+        width,
+        dash: '8 4',
+        opacity: 0.2,
+        rounded: true,
+      });
+      if (step > 0) {
+        paths.push({
+          kind: 'path',
+          id: `${robotId}-plan-walked`,
+          points: positions
+            .slice(0, step + 1)
+            .filter((position) => position !== undefined),
+          color,
+          width,
+          dash: '8 4',
+          opacity: 0.55,
+          rounded: true,
+        });
+      }
+
+      positions.forEach((position, index) => {
+        if (!position) return;
+        effects.push({
+          id: `${robotId}-plan-${index}`,
+          position,
+          shape: 'diamond',
+          size: 0.8,
+          fill: color,
+          opacity: index <= step ? 0.9 : 0.3,
+        });
+      });
+
+      const ghost = positions[step];
+      if (ghost) {
+        effects.push({
+          id: `${robotId}-plan-ghost`,
+          position: ghost,
+          size: 1.2,
+          fill: color,
+          opacity: 0.55,
+        });
+      }
+    }
+
+    rendererRef.current?.setLayer('plans', {
+      pickable: false,
+      components: paths,
+      effects,
+    });
+  }, [
+    lifDataRef,
+    currentLayoutIndex,
+    plansByRobotRef,
+    planStep,
+    planDataRevision,
+    robotClient,
+  ]);
+
+  useEffect(() => {
+    rendererRef.current?.zoomTo(targetZoom);
   }, [targetZoom]);
 
   // Frames the layout when it loads, and again whenever it is switched, then
   // leaves the same fit behind as a command: fitting is not state, so the
   // controls call `fit('map')` and this runs again after a pan or a zoom.
+  // It runs after the layer effects above, so there is something to frame.
   useEffect(() => {
-    const controller = controllerRef.current;
-    if (!controller || currentLayoutIndex === null) return;
-    const layout = lifDataRef.current?.layouts[currentLayoutIndex];
-    if (!layout) return;
+    const renderer = rendererRef.current;
+    if (!renderer || currentLayoutIndex === null) return;
 
-    controller.fitToLayout(layout);
+    renderer.resetZoom(MAP_LAYERS);
     return zoomHandlerRef.current.registerFitMode('map', () =>
-      controller.fitToLayout(layout),
+      renderer.resetZoom(MAP_LAYERS),
     );
-  }, [zoomHandlerRef, lifDataRef, currentLayoutIndex]);
+  }, [zoomHandlerRef, currentLayoutIndex]);
 
-  const layout =
-    currentLayoutIndex === null
-      ? null
-      : lifDataRef.current?.layouts[currentLayoutIndex];
-  const nodeById = new Map((layout?.nodes ?? []).map((n) => [n.nodeId, n]));
+  useEffect(() => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+
+    return renderer.onPick((pick) => {
+      if (pick?.layerId === 'nodes') {
+        if (planModeActive) pickNode(pick.entryId);
+      } else if (pick?.layerId === 'robots') {
+        setSelectedRobotId((current) =>
+          current === pick.entryId ? null : pick.entryId,
+        );
+      }
+    });
+  }, [planModeActive, pickNode, setSelectedRobotId]);
 
   return (
     <Box
@@ -181,335 +487,20 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
         }
         _dark={{ filter: 'invert(1)' }}
       />
-      <chakra.svg
-        ref={svgRef}
-        width="100%"
-        height="100%"
-        preserveAspectRatio="xMidYMid meet"
-        onMouseDown={(e) => controllerRef.current?.startPan(e)}
-        aria-hidden
+      <chakra.div
+        ref={containerRef}
+        position="relative"
+        w="100%"
+        h="100%"
         fontWeight="semibold"
         letterSpacing="normal"
         color="gray.500"
-        style={{
-          display: 'block',
-          position: 'relative',
-          touchAction: 'none',
+        css={{
+          '& [data-entry-kind="image"]': {
+            filter: { base: 'none', _dark: 'invert(1)' },
+          },
         }}
-      >
-        {background?.type === 'image' && (
-          // The filter sits on a wrapping group: `width`/`height` here are
-          // SVG user-space units, and Chakra would read them as size tokens.
-          <chakra.g filter={{ base: 'none', _dark: 'invert(1)' }}>
-            <image
-              href={background.imageUrl}
-              x={background.offset.x}
-              y={-background.offset.y}
-              width={background.scale}
-              height={background.scale}
-              transform={`rotate(${-background.rotation}, ${background.offset.x}, ${-background.offset.y})`}
-              preserveAspectRatio="none"
-            />
-          </chakra.g>
-        )}
-
-        {(layout?.edges ?? []).map((edge) => {
-          const a = nodeById.get(edge.startNodeId);
-          const b = nodeById.get(edge.endNodeId);
-          if (!a || !b) return null;
-          return (
-            <line
-              key={edge.edgeId}
-              x1={a.nodePosition.x}
-              y1={-a.nodePosition.y}
-              x2={b.nodePosition.x}
-              y2={-b.nodePosition.y}
-              stroke="currentColor"
-              strokeOpacity={0.25}
-              style={{ strokeWidth: 'var(--edge-width)' }}
-            />
-          );
-        })}
-
-        {(layout?.nodes ?? []).map((node) => {
-          const ownerEntry = Object.entries(goalInfo.goals).find(
-            ([, g]) => g === node.nodeId,
-          );
-          const ownerRobotId = ownerEntry?.[0] ?? null;
-          const goalColor = ownerRobotId
-            ? robotClient.getRobotColor(ownerRobotId)
-            : null;
-          const isArmedGoal =
-            goalInfo.armedRobotId != null &&
-            goalInfo.goals[goalInfo.armedRobotId] === node.nodeId;
-          return (
-            <g
-              key={node.nodeId}
-              onClick={planModeActive ? () => pickNode(node.nodeId) : undefined}
-              style={{ cursor: planModeActive ? 'crosshair' : undefined }}
-            >
-              {isArmedGoal && (
-                <circle
-                  cx={node.nodePosition.x}
-                  cy={-node.nodePosition.y}
-                  style={
-                    {
-                      r: 'calc(2.4 * var(--node-radius))',
-                    } as React.CSSProperties
-                  }
-                  fill={goalColor ?? undefined}
-                  opacity={0.3}
-                />
-              )}
-              {goalColor && (
-                <circle
-                  cx={node.nodePosition.x}
-                  cy={-node.nodePosition.y}
-                  style={
-                    {
-                      r: 'calc(1.8 * var(--node-radius))',
-                    } as React.CSSProperties
-                  }
-                  fill="currentColor"
-                  opacity={0.35}
-                />
-              )}
-              <circle
-                cx={node.nodePosition.x}
-                cy={-node.nodePosition.y}
-                style={{ r: 'var(--node-radius)' } as React.CSSProperties}
-                fill={goalColor ?? 'currentColor'}
-              />
-              <text
-                x={node.nodePosition.x}
-                y={-node.nodePosition.y}
-                style={{
-                  transform: `translate(calc(${labelOffsetXFactor} * var(--node-radius)), calc(${-labelOffsetYFactor} * var(--node-radius)))`,
-                }}
-                textAnchor="middle"
-                fill="currentColor"
-              >
-                {node.nodeId}
-              </text>
-            </g>
-          );
-        })}
-
-        {currentLayoutIndex != null &&
-          robots.map((robot) => {
-            if (robot.nodeStates.length === 0) return null;
-            const ORDER_COLOR = robotClient.getRobotColor(robot.robotId);
-            const sorted = [...robot.nodeStates].sort(
-              (a, b) => a.sequenceId - b.sequenceId,
-            );
-            const startX =
-              robot.x ?? nodeById.get(robot.lastNodeId ?? '')?.nodePosition.x;
-            const startY =
-              robot.y ?? nodeById.get(robot.lastNodeId ?? '')?.nodePosition.y;
-            const points: Array<{ x: number; y: number; released: boolean }> =
-              [];
-            if (startX != null && startY != null) {
-              points.push({ x: startX, y: startY, released: true });
-            }
-            for (const ns of sorted) {
-              const layoutPos = nodeById.get(ns.nodeId)?.nodePosition;
-              const pos =
-                layoutPos ??
-                (ns.position ? { x: ns.position[0], y: ns.position[1] } : null);
-              if (pos)
-                points.push({ x: pos.x, y: pos.y, released: ns.released });
-            }
-            if (points.length < 2) return null;
-            const releasedPts = points.filter((p) => p.released);
-            const horizonPts = points.filter((p) => !p.released);
-            const toPoints = (pts: typeof points) =>
-              pts.map((p) => `${p.x},${-p.y}`).join(' ');
-            return (
-              <g key={`order-${robot.robotId}`} opacity={1}>
-                {releasedPts.length >= 2 && (
-                  <polyline
-                    points={toPoints(releasedPts)}
-                    fill="none"
-                    stroke={ORDER_COLOR}
-                    style={{ strokeWidth: 'calc(1.5 * var(--edge-width))' }}
-                  />
-                )}
-                {horizonPts.length >= 2 && (
-                  <polyline
-                    points={toPoints(horizonPts)}
-                    fill="none"
-                    stroke={ORDER_COLOR}
-                    strokeDasharray="4 4"
-                    style={{ strokeWidth: 'calc(1.5 * var(--edge-width))' }}
-                  />
-                )}
-                {sorted.map((ns) => {
-                  const layoutPos = nodeById.get(ns.nodeId)?.nodePosition;
-                  const pos =
-                    layoutPos ??
-                    (ns.position
-                      ? { x: ns.position[0], y: ns.position[1] }
-                      : null);
-                  if (!pos) return null;
-                  return (
-                    <circle
-                      key={ns.nodeId}
-                      cx={pos.x}
-                      cy={-pos.y}
-                      style={
-                        {
-                          r: `calc(0.6 * var(--node-radius))`,
-                          opacity: ns.released ? 1 : 0.5,
-                        } as React.CSSProperties
-                      }
-                      fill={ORDER_COLOR}
-                    />
-                  );
-                })}
-              </g>
-            );
-          })}
-
-        {currentLayoutIndex != null &&
-          robots.map((robot) => {
-            if (robot.x == null || robot.y == null) return null;
-            const color = robotClient.getRobotColor(robot.robotId);
-            const isSelected = robot.robotId === selectedRobotId;
-            const headingDeg = -((robot.theta ?? 0) * 180) / Math.PI;
-            return (
-              <g
-                key={robot.robotId}
-                transform={`translate(${robot.x}, ${-robot.y})`}
-                onClick={() =>
-                  !controllerRef.current?.didPan() &&
-                  setSelectedRobotId(isSelected ? null : robot.robotId)
-                }
-                style={{ cursor: 'pointer' }}
-              >
-                {isSelected && (
-                  <circle
-                    style={
-                      {
-                        r: 'var(--robot-radius)',
-                        strokeWidth: 'calc(0.12 * var(--robot-radius))',
-                        strokeOpacity: '0.8',
-                      } as React.CSSProperties
-                    }
-                    fill="none"
-                    stroke={color}
-                  />
-                )}
-                <circle
-                  style={{ r: 'var(--robot-radius)' } as React.CSSProperties}
-                  fill={color}
-                  opacity={0.25}
-                />
-                <g
-                  style={{
-                    transform: `rotate(${headingDeg}deg) scale(var(--robot-scale))`,
-                  }}
-                >
-                  <polygon points="1.5,0 -1.2,0.8 -1.2,-0.8" fill={color} />
-                </g>
-                <text
-                  textAnchor="middle"
-                  fill={color}
-                  fontWeight={700}
-                  style={{
-                    transform: `translate(calc(${robotLabelOffsetXFactor} * var(--robot-radius)), calc(${-robotLabelOffsetYFactor} * var(--robot-radius)))`,
-                  }}
-                >
-                  {robot.robotId}
-                </text>
-              </g>
-            );
-          })}
-
-        {currentLayoutIndex != null &&
-          Object.entries(plansByRobotRef.current.byRobot).map(
-            ([robotId, waypoints]) => {
-              if (waypoints.length === 0) return null;
-              const PLAN_COLOR = robotClient.getRobotColor(robotId);
-              const clampedStep = Math.min(planStep, waypoints.length - 1);
-              const nodePos = (wp: (typeof waypoints)[number]) => {
-                const n = nodeById.get(wp.name);
-                return n ? { x: n.nodePosition.x, y: -n.nodePosition.y } : null;
-              };
-              const toSvgPt = (wp: (typeof waypoints)[number]) => {
-                const p = nodePos(wp);
-                return p ? `${p.x},${p.y}` : null;
-              };
-              const allPts = waypoints.map(toSvgPt).filter(Boolean).join(' ');
-              const reachedPts = waypoints
-                .slice(0, clampedStep + 1)
-                .map(toSvgPt)
-                .filter(Boolean)
-                .join(' ');
-              const ghost = waypoints[clampedStep];
-              const ghostPos = ghost ? nodePos(ghost) : null;
-              return (
-                <g key={`plan-${robotId}`}>
-                  <polyline
-                    points={allPts}
-                    fill="none"
-                    stroke={PLAN_COLOR}
-                    opacity={0.2}
-                    strokeDasharray="8 4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    style={{ strokeWidth: 'calc(6 * var(--edge-width))' }}
-                  />
-                  {clampedStep > 0 && (
-                    <polyline
-                      points={reachedPts}
-                      fill="none"
-                      stroke={PLAN_COLOR}
-                      opacity={0.55}
-                      strokeDasharray="8 4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      style={{ strokeWidth: 'calc(6 * var(--edge-width))' }}
-                    />
-                  )}
-                  {waypoints.map((wp, wi) => {
-                    const p = nodePos(wp);
-                    if (!p) return null;
-                    return (
-                      <rect
-                        key={wi}
-                        x={p.x}
-                        y={p.y}
-                        fill={PLAN_COLOR}
-                        opacity={wi <= clampedStep ? 0.9 : 0.3}
-                        style={
-                          {
-                            width: 'calc(0.8 * var(--node-radius))',
-                            height: 'calc(0.8 * var(--node-radius))',
-                            transform: `translate(calc(-0.4 * var(--node-radius)), calc(-0.4 * var(--node-radius))) rotate(45deg)`,
-                            transformOrigin: `${p.x}px ${p.y}px`,
-                          } as React.CSSProperties
-                        }
-                      />
-                    );
-                  })}
-                  {ghostPos && (
-                    <circle
-                      cx={ghostPos.x}
-                      cy={ghostPos.y}
-                      fill={PLAN_COLOR}
-                      opacity={0.55}
-                      style={
-                        {
-                          r: `calc(1.2 * var(--node-radius))`,
-                        } as React.CSSProperties
-                      }
-                    />
-                  )}
-                </g>
-              );
-            },
-          )}
-      </chakra.svg>
+      />
     </Box>
   );
 }
