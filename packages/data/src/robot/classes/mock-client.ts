@@ -39,7 +39,7 @@ const DEFAULT_ROBOTS: RobotState[] = [
     lastNodeId: 'node-5',
     nodeStates: [
       { nodeId: 'node-6', sequenceId: 2, released: true, position: [4, 3] },
-      { nodeId: 'node-7', sequenceId: 4, released: false, position: [4, 5] },
+      { nodeId: 'node-7', sequenceId: 4, released: false, position: [4, 4] },
     ],
     edgeStates: [
       { edgeId: 'edge-5-6', sequenceId: 1, released: true },
