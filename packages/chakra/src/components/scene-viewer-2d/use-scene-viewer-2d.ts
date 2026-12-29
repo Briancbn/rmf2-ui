@@ -8,7 +8,7 @@ import {
 } from 'react';
 import type { SiteMap, Scene, Robot, Plan } from '@rmf2-ui/data';
 import type { GoalInfo, PlanData } from '../plan-panel';
-import { ZoomHandler } from './zoom-handler';
+import { ZoomHandler } from '../../classes/zoom-handler';
 
 export type { GoalInfo, PlanData };
 

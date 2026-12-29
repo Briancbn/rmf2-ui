@@ -2,14 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, chakra } from '@chakra-ui/react';
 import type { Scene, SiteMap } from '@rmf2-ui/data';
 import { useSceneViewer2DViewport } from './use-scene-viewer-2d';
-import { SceneRenderer } from './scene-renderer';
+import { SceneRenderer } from '../../classes/scene-renderer';
 import type {
-  Location,
+  SceneLocation,
   SceneEffect,
   SceneMarker,
   ScenePath,
   SceneRendererOptions,
-} from './scene-renderer';
+} from '../../classes/scene-renderer';
 
 /**
  * Bottom to top. Goal effects go under the node dots, which is where a ring
@@ -43,7 +43,7 @@ function nodePositions(
   layoutIndex: number | null,
 ) {
   const layout = layoutIndex === null ? null : lifData?.layouts[layoutIndex];
-  return new Map<string, Location>(
+  return new Map<string, SceneLocation>(
     (layout?.nodes ?? []).map((node) => [node.nodeId, node.nodePosition]),
   );
 }
@@ -86,7 +86,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
         zoomHandler: zoomHandlerRef.current,
         ...options,
       });
-      renderer.renderLayers(LAYERS);
+      renderer.attachLayersToScene(LAYERS);
       rendererRef.current = renderer;
       return () => {
         renderer.destroy();
@@ -192,11 +192,13 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
 
     rendererRef.current?.setLayer('edges', {
       pickable: false,
-      edges: (layout?.edges ?? []).flatMap((edge) => {
+      components: (layout?.edges ?? []).flatMap((edge) => {
         const start = nodeById.get(edge.startNodeId);
         const end = nodeById.get(edge.endNodeId);
         if (!start || !end) return [];
-        return [{ id: edge.edgeId, start, end, opacity: 0.25 }];
+        return [
+          { kind: 'edge' as const, id: edge.edgeId, start, end, opacity: 0.25 },
+        ];
       }),
     });
   }, [lifDataRef, currentLayoutIndex]);
@@ -214,10 +216,11 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
 
     rendererRef.current?.setLayer('nodes', {
       cursor: planModeActive ? 'crosshair' : undefined,
-      nodes: [...nodeById].map(([nodeId, position]) => ({
+      components: [...nodeById].map(([nodeId, position]) => ({
+        kind: 'node' as const,
         id: nodeId,
         position,
-        label: nodeId,
+        label: { text: nodeId },
         color: goalColors.get(nodeId),
       })),
     });
@@ -228,27 +231,31 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
 
     rendererRef.current?.setLayer('goals', {
       pickable: false,
-      effects: Object.entries(goalInfo.goals).flatMap(([robotId, nodeId]) => {
-        const position = nodeById.get(nodeId);
-        if (!position) return [];
-        const effects: SceneEffect[] = [];
-        if (robotId === goalInfo.armedRobotId) {
+      components: Object.entries(goalInfo.goals).flatMap(
+        ([robotId, nodeId]) => {
+          const position = nodeById.get(nodeId);
+          if (!position) return [];
+          const effects: SceneEffect[] = [];
+          if (robotId === goalInfo.armedRobotId) {
+            effects.push({
+              kind: 'effect',
+              id: `${robotId}-armed`,
+              position,
+              size: 2.4,
+              fill: robotClient.getRobotColor(robotId),
+              opacity: 0.3,
+            });
+          }
           effects.push({
-            id: `${robotId}-armed`,
+            kind: 'effect',
+            id: `${robotId}-goal`,
             position,
-            size: 2.4,
-            fill: robotClient.getRobotColor(robotId),
-            opacity: 0.3,
+            size: 1.8,
+            opacity: 0.35,
           });
-        }
-        effects.push({
-          id: `${robotId}-goal`,
-          position,
-          size: 1.8,
-          opacity: 0.35,
-        });
-        return effects;
-      }),
+          return effects;
+        },
+      ),
     });
   }, [lifDataRef, currentLayoutIndex, goalInfo, robotClient]);
 
@@ -273,7 +280,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
 
       const startX = robot.x ?? nodeById.get(robot.lastNodeId ?? '')?.x;
       const startY = robot.y ?? nodeById.get(robot.lastNodeId ?? '')?.y;
-      const points: Array<Location & { released: boolean }> = [];
+      const points: Array<SceneLocation & { released: boolean }> = [];
       if (startX != null && startY != null) {
         points.push({ x: startX, y: startY, released: true });
       }
@@ -287,6 +294,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
         if (!position) continue;
         points.push({ ...position, released: state.released });
         effects.push({
+          kind: 'effect',
           id: `${robot.robotId}-${state.sequenceId}`,
           position,
           size: 0.6,
@@ -320,10 +328,10 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
       }
     }
 
+    // The dots go in first, so the routes are drawn over them.
     rendererRef.current?.setLayer('orders', {
       pickable: false,
-      components: paths,
-      effects,
+      components: [...effects, ...paths],
     });
   }, [lifDataRef, currentLayoutIndex, robots, robotClient]);
 
@@ -347,7 +355,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
         position: { x: robot.x, y: robot.y },
         heading: robot.theta ?? 0,
         color: robotClient.getRobotColor(robot.robotId),
-        label: robot.robotId,
+        label: { text: robot.robotId },
         selected: robot.robotId === selectedRobotId,
       });
     }
@@ -400,6 +408,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
       positions.forEach((position, index) => {
         if (!position) return;
         effects.push({
+          kind: 'effect',
           id: `${robotId}-plan-${index}`,
           position,
           shape: 'diamond',
@@ -412,6 +421,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
       const ghost = positions[step];
       if (ghost) {
         effects.push({
+          kind: 'effect',
           id: `${robotId}-plan-ghost`,
           position: ghost,
           size: 1.2,
@@ -423,8 +433,7 @@ export function SceneViewer2DViewport(props: SceneViewer2DViewportProps) {
 
     rendererRef.current?.setLayer('plans', {
       pickable: false,
-      components: paths,
-      effects,
+      components: [...effects, ...paths],
     });
   }, [
     lifDataRef,

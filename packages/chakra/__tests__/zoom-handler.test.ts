@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ZoomHandler } from '@/components/scene-viewer-2d/zoom-handler';
+import { ZoomHandler } from '@/classes/zoom-handler';
 
 describe('ZoomHandler zoom readout', () => {
   it('starts at 100 percent, or at the given level', () => {
