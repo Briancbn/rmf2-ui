@@ -1,5 +1,5 @@
 import type { SceneLocation } from '../types';
-import { cssSize, el, entry } from '../svg-helpers';
+import { cssSize, el, entry, tagEntry } from '../svg-helpers';
 import { DEFAULTS } from './defaults';
 
 /**
@@ -38,9 +38,24 @@ export interface SceneLabel extends SceneLabelContent {
   position: SceneLocation;
 }
 
-export function draw(label: SceneLabel): SVGGElement {
-  const group = entry('g', label.id, label.kind);
-  group.append(drawAttached(label, label.position));
+export function draw(label: SceneLabel): SVGElement {
+  return tagEntry(drawAttached(label, label.position), label.id, label.kind);
+}
+
+/**
+ * One pick target for a mark and the label it carries: the two in a group, or
+ * the mark alone when there is nothing to put beside it. A scene is mostly
+ * marks without labels, and the group each would otherwise get is an element
+ * the whole scene pays for every time the camera moves.
+ */
+export function withLabel(
+  mark: SVGElement,
+  component: { id: string; kind: string; label?: SceneLabelContent },
+  at: SceneLocation,
+): SVGElement {
+  if (!component.label) return tagEntry(mark, component.id, component.kind);
+  const group = entry('g', component.id, component.kind);
+  group.append(mark, drawAttached(component.label, at));
   return group;
 }
 

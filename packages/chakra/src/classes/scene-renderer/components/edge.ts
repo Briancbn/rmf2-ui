@@ -1,8 +1,8 @@
 import type { SceneLocation, SceneSize } from '../types';
 import type { SceneLabelContent } from './label';
-import { cssSize, el, entry } from '../svg-helpers';
+import { cssSize, el } from '../svg-helpers';
 import { DEFAULTS } from './defaults';
-import { drawAttached } from './label';
+import { withLabel } from './label';
 
 /** A straight connection between two points. */
 export interface SceneEdge {
@@ -32,8 +32,7 @@ function labelAt(edge: SceneEdge): SceneLocation {
   };
 }
 
-export function draw(edge: SceneEdge): SVGGElement {
-  const group = entry('g', edge.id, edge.kind);
+export function draw(edge: SceneEdge): SVGElement {
   const line = el('line', {
     x1: edge.start.x,
     y1: -edge.start.y,
@@ -47,7 +46,5 @@ export function draw(edge: SceneEdge): SVGGElement {
     'stroke-width',
     cssSize(edge.width ?? DEFAULTS.EDGE_WIDTH),
   );
-  group.append(line);
-  if (edge.label) group.append(drawAttached(edge.label, labelAt(edge)));
-  return group;
+  return withLabel(line, edge, labelAt(edge));
 }

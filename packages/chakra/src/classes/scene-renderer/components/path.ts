@@ -1,8 +1,8 @@
 import type { SceneLocation, SceneSize } from '../types';
 import type { SceneLabelContent } from './label';
-import { cssSize, el, entry } from '../svg-helpers';
+import { cssSize, el } from '../svg-helpers';
 import { DEFAULTS } from './defaults';
-import { drawAttached } from './label';
+import { withLabel } from './label';
 
 /** A route through the scene. */
 export interface ScenePath {
@@ -28,8 +28,7 @@ function labelAt(path: ScenePath): SceneLocation {
   return path.points[Math.floor(path.points.length / 2)] ?? { x: 0, y: 0 };
 }
 
-export function draw(path: ScenePath): SVGGElement {
-  const group = entry('g', path.id, path.kind);
+export function draw(path: ScenePath): SVGElement {
   const line = el('polyline', {
     points: path.points.map((p) => `${p.x},${-p.y}`).join(' '),
     fill: 'none',
@@ -43,7 +42,5 @@ export function draw(path: ScenePath): SVGGElement {
     'stroke-width',
     cssSize(path.width ?? DEFAULTS.EDGE_WIDTH),
   );
-  group.append(line);
-  if (path.label) group.append(drawAttached(path.label, labelAt(path)));
-  return group;
+  return withLabel(line, path, labelAt(path));
 }

@@ -1,7 +1,7 @@
 import type { SceneLocation, SceneSize } from '../types';
 import type { SceneLabelContent } from './label';
-import { cssSize, el, entry } from '../svg-helpers';
-import { drawAttached } from './label';
+import { cssSize, el } from '../svg-helpers';
+import { withLabel } from './label';
 
 /**
  * A decoration at a point: a halo, a ring, a step marker. Effects say what a
@@ -24,13 +24,8 @@ export interface SceneEffect {
   label?: SceneLabelContent;
 }
 
-export function draw(effect: SceneEffect): SVGGElement {
-  const group = entry('g', effect.id, effect.kind);
-  group.append(drawMark(effect));
-  if (effect.label) {
-    group.append(drawAttached(effect.label, effect.position));
-  }
-  return group;
+export function draw(effect: SceneEffect): SVGElement {
+  return withLabel(drawMark(effect), effect, effect.position);
 }
 
 function drawMark(effect: SceneEffect): SVGElement {

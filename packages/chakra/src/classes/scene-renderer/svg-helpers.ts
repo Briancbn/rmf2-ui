@@ -31,6 +31,22 @@ export function entry<K extends keyof SVGElementTagNameMap>(
   return el(name, { ...attrs, 'data-entry-id': id, 'data-entry-kind': kind });
 }
 
+/**
+ * Names an element a pick can report, for a mark that needs no group of its
+ * own. Worth the second way of doing it: every zoom recomputes the style of
+ * the whole scene, and that cost goes with the number of elements in it, so a
+ * group wrapping a single shape is one a big map pays for on every frame.
+ */
+export function tagEntry<T extends SVGElement>(
+  node: T,
+  id: string,
+  kind: string,
+): T {
+  node.setAttribute('data-entry-id', id);
+  node.setAttribute('data-entry-kind', kind);
+  return node;
+}
+
 /** Builds the SVG the scene is drawn into. */
 export function createSceneSvg(): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');

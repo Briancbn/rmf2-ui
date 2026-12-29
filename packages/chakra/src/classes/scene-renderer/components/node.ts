@@ -1,8 +1,8 @@
 import type { SceneLocation, SceneSize } from '../types';
 import type { SceneLabelContent } from './label';
-import { cssSize, el, entry } from '../svg-helpers';
+import { cssSize, el } from '../svg-helpers';
 import { DEFAULTS } from './defaults';
-import { drawAttached } from './label';
+import { withLabel } from './label';
 
 /** A dot, optionally named. The thing a map is a graph of. */
 export interface SceneNode {
@@ -17,16 +17,13 @@ export interface SceneNode {
   label?: SceneLabelContent;
 }
 
-export function draw(node: SceneNode): SVGGElement {
+export function draw(node: SceneNode): SVGElement {
   const radius = node.radius ?? DEFAULTS.NODE_RADIUS;
-  const group = entry('g', node.id, node.kind);
   const dot = el('circle', {
     cx: node.position.x,
     cy: -node.position.y,
     fill: node.color ?? 'currentColor',
   });
   dot.style.setProperty('r', cssSize(radius));
-  group.append(dot);
-  if (node.label) group.append(drawAttached(node.label, node.position));
-  return group;
+  return withLabel(dot, node, node.position);
 }
