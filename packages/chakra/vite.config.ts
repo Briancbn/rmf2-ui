@@ -19,6 +19,7 @@ export default defineConfig({
     },
     rollupOptions: {
       external: [
+        '@rmf2-ui/data',
         'react',
         'react-dom',
         'react-router',

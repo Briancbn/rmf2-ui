@@ -7,7 +7,7 @@ import type {
   RobotPositionResponse,
   RobotWaypoint,
 } from '@/pages/dashboard/system/map/components/robot-types';
-import type { IMapClient, RobotPath } from './map';
+import type { IMapClient, RobotPath } from './client-base';
 
 const FALLBACK_ROBOT_LIST: RobotDefinition[] = [
   { id: 1, name: 'AMR Demo', model: 'amr' },
@@ -118,7 +118,7 @@ function sampleFallbackPath(
   };
 }
 
-export class FallbackMapClient implements IMapClient {
+export class MockMapClient implements IMapClient {
   async getRobotList(): Promise<RobotDefinition[]> {
     return FALLBACK_ROBOT_LIST;
   }

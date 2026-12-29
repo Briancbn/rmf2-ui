@@ -59,6 +59,15 @@ export const AdminRoutes: RouteObject[] = [
       return { Component: Schedule };
     },
   },
+  {
+    path: 'operation/scene-viewer-2d',
+    lazy: async () => {
+      const { SceneViewer2D } = await import(
+        '@/pages/dashboard/operation/scene-viewer-2d'
+      );
+      return { Component: SceneViewer2D };
+    },
+  },
 ];
 
 export const dashboardRoutes: RouteObject[] = [
