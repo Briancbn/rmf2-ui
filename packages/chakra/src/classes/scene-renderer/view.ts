@@ -25,6 +25,30 @@ export function calcViewBox(
   return { x: cx - fx * nw, y: cy - fy * nh, w: nw, h: nh };
 }
 
+/**
+ * The ground an element of this shape actually shows of `view`. The SVG fits
+ * the whole viewBox inside itself and centres it, so whichever way the
+ * element is the longer shows more of the scene than was asked for — a wide
+ * window on a square view sees well past both its sides.
+ *
+ * Returns `view` unchanged while the element has no size to go by, and when
+ * the two are already the same shape. Anything deciding what can be seen has
+ * to go by this rather than by the viewBox.
+ */
+export function coveredView(
+  view: SceneView,
+  clientWidth: number,
+  clientHeight: number,
+): SceneView {
+  if (clientWidth <= 0 || clientHeight <= 0) return view;
+  // The scale the SVG settles on to fit the whole view in is the smaller of
+  // the two, which is the one that leaves the other axis room to spare.
+  const scale = Math.min(clientWidth / view.w, clientHeight / view.h);
+  const w = clientWidth / scale;
+  const h = clientHeight / scale;
+  return { x: view.x - (w - view.w) / 2, y: view.y - (h - view.h) / 2, w, h };
+}
+
 /** Returns the view that frames `points`, with `padding` around them. */
 export function fitView(points: SceneLocation[], padding: number): SceneView {
   if (points.length === 0) return INITIAL_VIEW;

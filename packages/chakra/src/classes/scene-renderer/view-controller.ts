@@ -3,7 +3,7 @@ import type { SceneLocation, SceneSize } from './types';
 import type { SceneEdge } from './components';
 import type { SceneView } from './view';
 import { DEFAULTS } from './components';
-import { INITIAL_VIEW, calcViewBox, fitView } from './view';
+import { INITIAL_VIEW, calcViewBox, coveredView, fitView } from './view';
 
 /** What the camera reads. Every length it measures is one of these. */
 export interface ViewControllerOptions {
@@ -54,6 +54,7 @@ const DEFAULT_OPTIONS: Required<ViewControllerOptions> = {
 export class ViewController {
   private svg: SVGSVGElement;
   private zoomHandler: ZoomHandler;
+  private onViewChanged?: (view: SceneView) => void;
   private options: Required<ViewControllerOptions> = DEFAULT_OPTIONS;
 
   private view: SceneView = INITIAL_VIEW;
@@ -62,6 +63,9 @@ export class ViewController {
   private sceneUnitMax = Infinity;
   private lastSceneUnit = -1;
   private wheelRaf: number | null = null;
+  /** The size of the SVG on the page, watched rather than measured. */
+  private clientSize = { w: 0, h: 0 };
+  private resize: ResizeObserver | null = null;
   /** Whether the press being held, or the one that just ended, is a pan. */
   private panning = false;
 
@@ -74,14 +78,33 @@ export class ViewController {
      * controller keeps one of its own, reachable through `getZoomHandler`.
      */
     zoomHandler?: ZoomHandler;
+    /**
+     * Called with every view written, pan and zoom alike, for a scene that
+     * keeps only what is near the camera in it. What it is handed is the
+     * ground actually on screen, which is the viewBox and then some — see
+     * {@link getCoveredView}.
+     */
+    onViewChanged?: (view: SceneView) => void;
     options?: ViewControllerOptions;
   }) {
     this.svg = init.svg;
     this.zoomHandler = init.zoomHandler ?? new ZoomHandler();
+    this.onViewChanged = init.onViewChanged;
     this.options = { ...this.options, ...init.options };
 
     this.svg.addEventListener('wheel', this.onWheel, { passive: false });
     this.svg.addEventListener('mousedown', this.onMouseDown);
+    // How much ground the viewBox covers depends on the shape of the element
+    // showing it, so the shape is kept up to date rather than measured on the
+    // frame, where reading it back would force a layout mid-zoom.
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resize = new ResizeObserver(([entry]) => {
+        const box = entry.contentRect;
+        this.clientSize = { w: box.width, h: box.height };
+        this.onViewChanged?.(this.getCoveredView());
+      });
+      this.resize.observe(this.svg);
+    }
     // Writes the first viewBox, and the unit with it.
     this.applyView(this.view, true);
   }
@@ -90,6 +113,8 @@ export class ViewController {
   destroy = () => {
     this.svg.removeEventListener('wheel', this.onWheel);
     this.svg.removeEventListener('mousedown', this.onMouseDown);
+    this.resize?.disconnect();
+    this.resize = null;
     if (this.wheelRaf !== null) cancelAnimationFrame(this.wheelRaf);
     this.wheelRaf = null;
   };
@@ -99,6 +124,14 @@ export class ViewController {
 
   /** Where the camera is now, as the `viewBox` has it: Y already down. */
   getView = () => this.view;
+
+  /**
+   * The ground actually on screen, which is the view and then some: see
+   * {@link coveredView}. This, not {@link getView}, is what anything deciding
+   * whether something can be seen has to go by.
+   */
+  getCoveredView = (): SceneView =>
+    coveredView(this.view, this.clientSize.w, this.clientSize.h);
 
   /** The size the marks are currently drawn in, in scene coordinates. */
   getSceneUnit = (): SceneSize => this.lastSceneUnit;
@@ -167,6 +200,9 @@ export class ViewController {
     this.view = view;
     const svg = this.svg;
     svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
+    // Before the early returns below: a pan writes no sizes and still moves
+    // the camera over the scene.
+    this.onViewChanged?.(this.getCoveredView());
     if (!updateSizes) return;
 
     // Every mark rides the capped unit. Below the cap this comes to the same

@@ -1,5 +1,6 @@
 import type { SceneLocation } from './types';
 import type { SceneComponent, SceneEdge } from './components';
+import type { SceneView } from './view';
 import { draw } from './components';
 import { el } from './svg-helpers';
 
@@ -14,15 +15,63 @@ export interface SceneLayerContent {
   cursor?: string;
   /** When false the layer is decoration, and clicks fall through it. */
   pickable?: boolean;
+  /**
+   * Keeps only the marks near the camera in the scene, attaching and
+   * detaching the rest as it moves. Off by default, and worth turning on for
+   * a large static layer — a map's edges and its nodes — because what a zoom
+   * costs goes with the number of elements in the scene rather than the
+   * number of them on screen: zoomed in on a warehouse, nine marks in ten are
+   * off the edge of it and still paying.
+   *
+   * A layer of a few dozen marks will never earn back the rectangle test per
+   * mark, which is why this is asked for rather than assumed. What is
+   * detached cannot be picked, which is what you want, and still counts
+   * towards the size cap and towards the fit, which is also what you want:
+   * the scene neither resizes nor reframes itself as you pan.
+   */
+  sparseAttach?: boolean;
+}
+
+/**
+ * How far past the viewBox a sparse layer reaches, as a fraction of it. The
+ * band is what makes the saving hold still: a pan inside what is already
+ * attached moves nothing, and marks that come over the edge of the screen are
+ * already there.
+ */
+const ATTACH_MARGIN = 0.5;
+
+/**
+ * How far the camera has to close in on a sparse layer before it is worth
+ * choosing again. Zooming in only ever leaves marks attached that could be
+ * dropped, so nothing is wrong until then — at a quarter of the attached
+ * band, which is half the view it was chosen for, this is one pass per
+ * halving of the view.
+ */
+const RECULL_SHRINK = 0.25;
+
+/** A layer as this class holds it: the group, what goes in it, and what is. */
+interface SceneLayer {
+  group: SVGGElement;
+  content: SceneLayerContent;
+  /** Every mark the layer holds, drawn, in the order they stack. */
+  entries: { mark: SVGElement; box: SceneView }[];
+  /**
+   * The band the marks in the scene were chosen for, or null when all of them
+   * are in it and there is nothing to choose.
+   */
+  attachedTo: SceneView | null;
 }
 
 /**
  * The layers of one SVG: what each holds, what order they stack in, whether
  * they are painted, and the drawing of them.
  *
- * It knows nothing about the camera. What the camera needs of the scene it
- * asks for — {@link getPoints} to frame, {@link getEdges} to measure — and
- * `onEdgesChanged` tells it when that measurement is stale.
+ * It knows nothing about the camera as a thing, only as a rectangle. What the
+ * camera needs of the scene it asks for — {@link getPoints} to frame,
+ * {@link getEdges} to measure — and `onEdgesChanged` tells it when that
+ * measurement is stale. What this needs of the camera is where it is, which
+ * it is told through {@link cullTo}, and which only the layers that attach
+ * just what is near it make anything of.
  *
  * Methods are arrow fields so they stay bound when passed as callbacks.
  */
@@ -31,10 +80,12 @@ export class LayerController {
   private onEdgesChanged?: () => void;
 
   private layerOrder: string[] = [];
-  private layers = new Map<
-    string,
-    { group: SVGGElement; content: SceneLayerContent }
-  >();
+  private layers = new Map<string, SceneLayer>();
+  /**
+   * Where the camera is, for the layers that only attach what is near it.
+   * Null until the camera has said, which is before any layer is drawn.
+   */
+  private view: SceneView | null = null;
 
   constructor(init: {
     /** The element the layer groups are appended to. */
@@ -70,7 +121,12 @@ export class LayerController {
     for (const id of ids) {
       if (this.layers.has(id)) continue;
       const group = el('g', { 'data-layer-id': id });
-      this.layers.set(id, { group, content: {} });
+      this.layers.set(id, {
+        group,
+        content: {},
+        entries: [],
+        attachedTo: null,
+      });
     }
     // Appending a node that is already in the document moves it rather than
     // copying it, so walking the list and appending each group in turn leaves
@@ -161,6 +217,36 @@ export class LayerController {
     return edges;
   };
 
+  /**
+   * Takes the camera's word for where it is, and chooses again what the
+   * layers that only attach what is near it hold. Cheap to call on every
+   * frame: a layer whose band still covers the view is left alone, so a pan
+   * or a zoom inside what is already attached costs one rectangle test each.
+   *
+   * Layers that do not ask for this are untouched, and the camera is
+   * remembered either way, since a layer drawn later is chosen for it.
+   */
+  cullTo = (view: SceneView) => {
+    this.view = view;
+    for (const layer of this.layers.values()) {
+      if (!layer.content.sparseAttach) continue;
+      if (!escapes(layer.attachedTo, view)) continue;
+      this.attachNear(layer, view);
+    }
+  };
+
+  /**
+   * How many of layer `id`'s marks are in the scene, against how many it
+   * holds. The two part only where {@link SceneLayerContent.sparseAttach} is
+   * on, and watching them part is how you see it working.
+   */
+  getAttachedCount = (id: string) => {
+    const entries = this.layers.get(id)?.entries ?? [];
+    let attached = 0;
+    for (const { mark } of entries) if (mark.parentNode) attached++;
+    return { attached, total: entries.length };
+  };
+
   /** Redraws every layer, e.g. after an option change. */
   redraw = () => {
     for (const id of this.layerOrder) this.drawLayer(id);
@@ -178,12 +264,124 @@ export class LayerController {
     group.style.cursor = content.cursor ?? '';
     group.style.pointerEvents = content.pickable === false ? 'none' : '';
 
-    const marks = document.createDocumentFragment();
-    for (const component of content.components ?? []) {
-      marks.append(draw(component));
+    layer.entries = (content.components ?? []).map((component) => ({
+      mark: draw(component),
+      box: componentBox(component),
+    }));
+    layer.attachedTo = null;
+    group.replaceChildren();
+
+    // Without a camera to measure against there is nothing to choose by, so
+    // the layer goes in whole and the first cull trims it.
+    if (content.sparseAttach && this.view) {
+      this.attachNear(layer, this.view);
+      return;
     }
-    group.replaceChildren(marks);
+    const marks = document.createDocumentFragment();
+    for (const { mark } of layer.entries) marks.append(mark);
+    group.append(marks);
   };
+
+  /**
+   * Puts the marks that reach into the band around `view` in the scene and
+   * takes the rest out, leaving them in the order they stack: a mark already
+   * in the right place is not touched, so a cull costs only what has crossed
+   * the edge of the band since the last one.
+   */
+  private attachNear = (layer: SceneLayer, view: SceneView) => {
+    const band = grow(view, ATTACH_MARGIN);
+    layer.attachedTo = band;
+    let last: SVGElement | null = null;
+    for (const { mark, box } of layer.entries) {
+      if (!overlaps(box, band)) {
+        mark.remove();
+        continue;
+      }
+      // Inserting after the last mark that stayed keeps the stack in the
+      // order the layer lists it, however many have come and gone between.
+      if (mark.parentNode !== layer.group) {
+        layer.group.insertBefore(
+          mark,
+          last ? last.nextSibling : layer.group.firstChild,
+        );
+      }
+      last = mark;
+    }
+  };
+}
+
+/** Grows `view` by `margin` of its own size on every side. */
+function grow(view: SceneView, margin: number): SceneView {
+  return {
+    x: view.x - view.w * margin,
+    y: view.y - view.h * margin,
+    w: view.w * (1 + margin * 2),
+    h: view.h * (1 + margin * 2),
+  };
+}
+
+/** Whether the two rectangles touch at all. */
+function overlaps(a: SceneView, b: SceneView): boolean {
+  return (
+    a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h
+  );
+}
+
+/**
+ * Whether `view` has left what was chosen for `band`: either it has moved or
+ * grown past the edge of it, and marks that should be in the scene are not,
+ * or it has closed in far enough that most of the band is off screen and the
+ * marks still in it are worth dropping.
+ */
+function escapes(band: SceneView | null, view: SceneView): boolean {
+  if (!band) return true;
+  if (
+    view.x < band.x ||
+    view.y < band.y ||
+    view.x + view.w > band.x + band.w ||
+    view.y + view.h > band.y + band.h
+  ) {
+    return true;
+  }
+  return view.w < band.w * RECULL_SHRINK;
+}
+
+/**
+ * The box a component covers, in SVG coordinates, from the component itself:
+ * reading it off the drawn element would mean a layout, and this is wanted
+ * before the mark is ever in the scene. Mark size is left out of it — a dot
+ * is a point here — because sizes are scene units, which change with the
+ * camera; the band around the view is the slack that covers them, and the
+ * labels hanging off them.
+ */
+function componentBox(component: SceneComponent): SceneView {
+  switch (component.kind) {
+    case 'edge':
+      return boxOf([component.start, component.end]);
+    case 'path':
+      return boxOf(component.points);
+    case 'image':
+      // The one size in scene coordinates, so it belongs in the box. Rotation
+      // is about a corner, which the full size on each side covers.
+      return grow(boxOf([component.position]), component.size);
+    default:
+      return boxOf([component.position]);
+  }
+}
+
+/** The box `points` fit in, with Y negated for SVG as every draw does it. */
+function boxOf(points: SceneLocation[]): SceneView {
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
+  for (const point of points) {
+    minX = Math.min(minX, point.x);
+    maxX = Math.max(maxX, point.x);
+    minY = Math.min(minY, -point.y);
+    maxY = Math.max(maxY, -point.y);
+  }
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }
 
 /** Whether `content` holds an edge, which the size cap is measured against. */

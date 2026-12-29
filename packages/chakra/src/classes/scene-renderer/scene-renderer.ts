@@ -69,7 +69,12 @@ export class SceneRenderer {
       root: svg,
       onEdgesChanged: this.rescale,
     });
-    this.view = new ViewController({ svg, zoomHandler, options });
+    this.view = new ViewController({
+      svg,
+      zoomHandler,
+      onViewChanged: this.layers.cullTo,
+      options,
+    });
     svg.addEventListener('click', this.onClick);
   }
 
@@ -126,6 +131,13 @@ export class SceneRenderer {
 
   /** Whether layer `id` is painted. A layer the scene does not have is not. */
   isLayerVisible = (id: string) => this.layers.isLayerVisible(id);
+
+  /**
+   * How many of layer `id`'s marks are in the scene, against how many it
+   * holds. The two part only where {@link SceneLayerContent.sparseAttach} is
+   * on, and watching them part is how you see it working.
+   */
+  getAttachedCount = (id: string) => this.layers.getAttachedCount(id);
 
   /** What layer `id` holds, as it was given: read it, do not edit it. */
   getLayer = (id: string) => this.layers.getLayer(id);

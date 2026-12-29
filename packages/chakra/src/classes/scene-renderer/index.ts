@@ -9,7 +9,7 @@ export type { SceneLayerContent } from './layer-controller';
 
 export type { SceneLocation, SceneSize } from './types';
 export type { SceneView } from './view';
-export { INITIAL_VIEW, calcViewBox, fitView } from './view';
+export { INITIAL_VIEW, calcViewBox, coveredView, fitView } from './view';
 
 // The marks themselves: a type per kind, the defaults they fall back to, and
 // the one draw function they are all dispatched through.
